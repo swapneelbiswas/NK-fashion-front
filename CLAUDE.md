@@ -69,6 +69,8 @@ The portal pages switch views with an internal `activeTab`. Several routes point
 - Legacy services use `environment.api_url`. `src/environments/environment.ts` has a `target` switch, currently `'dev'`, which points at `http://localhost:5263`.
 - `npm run generate:models` generates code from `rest_api.yml`, which is the **legacy** spec. NK models are written by hand in `nk-fashion.model.ts`, so don't regenerate over them.
 
+- **No API yet:** POS sales, refunds and shifts use `PosDataService` (`pos.json` plus `localStorage`). `environment.mock_data` controls whether the POS may sell demo products.
+
 ## Recipe for a new NK service
 
 Copy `services/product/product.service.ts`: `@Injectable({ providedIn: 'root' })`, a `private readonly apiUrl: string = '/api/<x>'`, typed `HttpClient` calls with `{ withCredentials: true }`, and JSDoc on every method. Put request and response types in `models/nk-fashion.model.ts`.

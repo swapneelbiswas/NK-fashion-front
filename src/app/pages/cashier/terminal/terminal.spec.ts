@@ -1,9 +1,14 @@
+import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { DemoUser } from '@models/demo-user.model';
 import { JewelleryItemResponse, JewelleryItemStatus } from '@models/nk-fashion.model';
-import { PosProduct, PosTerminal } from '@pages/cashier/terminal/terminal';
+import { PosProduct, PosSeed } from '@models/pos.model';
+import { PosTerminal } from '@pages/cashier/terminal/terminal';
+import { DemoUserService } from '@services/auth/demo-user.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
+import { POS_STORAGE_KEY, PosDataService } from '@services/pos/pos-data.service';
 import { ProductService } from '@services/product/product.service';
 
 const SAREE: PosProduct = {
@@ -22,18 +27,50 @@ describe('PosTerminal', () => {
   let pos: PosTerminal;
   let jewellery: jasmine.SpyObj<JewelleryService>;
 
+  /**
+   * Opens the terminal, as after a page reload.
+   *
+   * @returns The terminal.
+   */
+  function openTerminal(): PosTerminal {
+    const seed: PosSeed = {
+      records: {
+        shiftOpeningFloat: 5000,
+        sales: [],
+        returns: [],
+        floatEntries: [],
+        parkedOrders: [],
+        soldDemoPieces: [],
+      },
+      products: [],
+      jewellery: [],
+    };
+    const posData: PosDataService = new PosDataService({
+      get: () => of(seed),
+    } as unknown as HttpClient);
+    posData.load().subscribe();
+    return new PosTerminal(
+      {} as ActivatedRoute,
+      {} as ProductService,
+      jewellery,
+      { detectChanges: (): void => undefined } as ChangeDetectorRef,
+      posData,
+      {
+        findByPin: (pin: string) => of(pin === '1111' ? ({ name: 'Manager' } as DemoUser) : null),
+      } as DemoUserService,
+    );
+  }
+
+  afterEach(() => localStorage.removeItem(POS_STORAGE_KEY));
+
   beforeEach(() => {
+    localStorage.removeItem(POS_STORAGE_KEY);
     spyOn(window, 'alert');
     jewellery = jasmine.createSpyObj<JewelleryService>('JewelleryService', [
       'updateJewelleryItemStatus',
       'getJewelleryItemByBarcode',
     ]);
-    pos = new PosTerminal(
-      {} as ActivatedRoute,
-      {} as ProductService,
-      jewellery,
-      { detectChanges: (): void => undefined } as ChangeDetectorRef,
-    );
+    pos = openTerminal();
   });
 
   it('sells a tracked jewellery piece only once', () => {
@@ -49,6 +86,9 @@ describe('PosTerminal', () => {
 
   it('keeps the open sale when an old receipt is reprinted', () => {
     pos.addProductToCart(SAREE);
+    pos.processCheckout();
+    pos.closeReceipt();
+    pos.addProductToCart(SAREE);
     pos.openReceipt(pos.salesHistory[0]);
     pos.closeReceipt();
     expect(pos.checkoutComplete).toBeFalse();
@@ -60,7 +100,7 @@ describe('PosTerminal', () => {
     pos.parkCurrentCart();
     pos.addProductToCart(RING);
     pos.resumeParkedOrder(pos.parkedOrders[0]);
-    expect(pos.cartItems[0].product).toBe(SAREE);
+    expect(pos.cartItems[0].product).toEqual(SAREE);
     expect(pos.parkedOrders.map((order) => order.items[0].product)).toEqual([RING]);
   });
 
@@ -109,7 +149,7 @@ describe('PosTerminal', () => {
    */
   function returnItems(quantity: number): void {
     pos.returnQuantity = quantity;
-    pos.enteredPin = pos.returnSupervisorPin;
+    pos.enteredPin = '1111';
     pos.processItemReturn();
   }
 
@@ -143,10 +183,6 @@ describe('PosTerminal', () => {
     pos.returnSearchInvoice = pos.salesHistory[0].invoice;
     pos.closeReceipt();
     pos.searchInvoiceForReturn();
-    returnItems(1);
-    expect(pos.totalCashInDrawer).toBe(opening + 1500); // store credit
-
-    pos.returnsHistory.shift();
     pos.returnRefundType = 'Original Payment';
     returnItems(1);
     expect(pos.totalCashInDrawer).toBe(opening + 500);
@@ -191,5 +227,71 @@ describe('PosTerminal', () => {
     pos.barcodeInput = 'X9';
     pos.scanBarcode();
     expect(pos.cartItems.length).toBe(0);
+  });
+
+  it('does not take cash out of the drawer for store credit', () => {
+    sellThreeDiscounted();
+    const before: number = pos.totalCashInDrawer;
+    returnItems(1);
+    expect(pos.returnsHistory.length).toBe(1);
+    expect(pos.totalCashInDrawer).toBe(before);
+  });
+
+  it('refuses a refund with a wrong PIN', () => {
+    sellThreeDiscounted();
+    pos.enteredPin = '0000';
+    pos.processItemReturn();
+    expect(pos.returnsHistory.length).toBe(0);
+  });
+
+  it('keeps sales, refunds and parked orders after a reload', () => {
+    sellThreeDiscounted();
+    returnItems(1);
+    pos.addProductToCart(SAREE);
+    pos.parkCurrentCart();
+    const invoice: string = pos.salesHistory[0].invoice;
+    const cash: number = pos.totalCashInDrawer;
+
+    pos = openTerminal();
+    expect(pos.totalCashInDrawer).toBe(cash);
+    expect(pos.parkedOrders.length).toBe(1);
+    expect(pos.returnsHistory[0].approvedBy).toBe('Manager');
+
+    pos.returnSearchInvoice = invoice;
+    pos.searchInvoiceForReturn();
+    expect(pos.returnableQuantity).toBe(2);
+  });
+
+  it('numbers invoices in order', () => {
+    for (let i: number = 0; i < 2; i++) {
+      pos.addProductToCart(SAREE);
+      pos.processCheckout();
+      pos.closeReceipt();
+    }
+    expect(pos.salesHistory.map((sale) => sale.invoice.slice(-4))).toEqual(['0002', '0001']);
+  });
+
+  it('carries the cash over to the next shift', () => {
+    spyOn(window, 'confirm').and.returnValue(true);
+    pos.addProductToCart(SAREE);
+    pos.processCheckout();
+    pos.closeReceipt();
+    pos.startNewShift();
+    expect(pos.shiftOpeningFloat).toBe(6000);
+    expect(pos.totalCashInDrawer).toBe(6000);
+  });
+
+  it('sells a demo piece only once, even from two windows', () => {
+    const piece: PosProduct = { ...RING, isDemo: true };
+    const other: PosTerminal = openTerminal();
+    pos.addProductToCart(piece);
+    other.addProductToCart(piece);
+    pos.processCheckout();
+    other.processCheckout();
+    expect(pos.checkoutComplete).toBeTrue();
+    expect(other.checkoutComplete).toBeFalse();
+    expect(other.salesHistory.length).toBe(1);
+    expect(jewellery.updateJewelleryItemStatus).not.toHaveBeenCalled();
+    expect(openTerminal()['records'].soldDemoPieces).toEqual([7]);
   });
 });

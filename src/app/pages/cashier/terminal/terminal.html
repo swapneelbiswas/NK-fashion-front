@@ -159,6 +159,7 @@
                 <button type="button" class="pill-btn" [class.active]="selectedCategory === 'Jewellery'" (click)="selectedCategory = 'Jewellery'">Jewellery</button>
               </div>
             </div>
+            <p class="payment-problem" role="alert" *ngIf="catalogError">{{ catalogError }}</p>
             <div class="quick-lookup-grid">
               <button type="button" class="quick-lookup-btn" 
                       *ngFor="let prod of filteredProducts" 
@@ -362,7 +363,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Supervisor Override PIN (Default: 1234):</label>
+                <label>Manager PIN:</label>
                 <input type="password" [(ngModel)]="enteredPin" placeholder="Enter PIN" />
               </div>
             </div>
@@ -372,7 +373,7 @@
                 <span>Calculated Refund Amount:</span>
                 <strong>₹{{ refundAmount | number }}</strong>
               </div>
-              <button class="btn-confirm-return" [disabled]="returnableQuantity === 0" (click)="processItemReturn()">
+              <button class="btn-confirm-return" [disabled]="returnableQuantity === 0 || savingReturn" (click)="processItemReturn()">
                 <i class="material-icons">verified</i> Process Return & Issue Credit
               </button>
             </div>
@@ -395,6 +396,7 @@
                   <th>Quantity</th>
                   <th>Refund Amount</th>
                   <th>Refund Type</th>
+                  <th>Approved By</th>
                   <th>Timestamp</th>
                 </tr>
               </thead>
@@ -407,6 +409,7 @@
                   <td>{{ ret.quantity }} pc</td>
                   <td><strong style="color: #b91c1c;">₹{{ ret.refundAmount | number }}</strong></td>
                   <td><span class="role-tag">{{ ret.refundType }}</span></td>
+                  <td>{{ ret.approvedBy || '—' }}</td>
                   <td>{{ ret.timestamp }}</td>
                 </tr>
               </tbody>
@@ -477,6 +480,9 @@
             <h4>Shift Opening Float</h4>
             <div class="stat-val">₹{{ shiftOpeningFloat | number }}</div>
             <small>Base drawer float on shift start</small>
+            <button type="button" class="btn-primary-action" (click)="startNewShift()">
+              <i class="material-icons">restart_alt</i> Close Shift
+            </button>
           </div>
           <div class="stat-card highlight">
             <h4>Current Cash in Drawer</h4>
@@ -501,7 +507,7 @@
         </div>
 
         <div class="content-sub-section">
-          <h3>Today's Float Movements Journal</h3>
+          <h3>Float Movements This Shift</h3>
           <table class="data-table">
             <thead>
               <tr>

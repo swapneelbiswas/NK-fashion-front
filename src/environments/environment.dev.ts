@@ -35,5 +35,6 @@ export const environment: Environment = {
   production: true,
   // Set to false once the backend's /api/Auth endpoints are ready.
   mock_auth: true,
+  mock_data: true,
   ...config[target],
 };
