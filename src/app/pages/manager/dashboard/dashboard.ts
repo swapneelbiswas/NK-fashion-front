@@ -13,6 +13,7 @@ import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { ProductService } from '@services/product/product.service';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { MoneyPipe } from '@utils/money';
 
 export type ManagerTab = 'stock' | 'transfers' | 'logs' | 'reconciliation';
 
@@ -71,7 +72,7 @@ const PAGE_TABS: Record<string, ManagerTab> = {
 @Component({
   selector: 'app-manager-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PortalHeader, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
 })
@@ -99,20 +100,20 @@ export class ManagerDashboard implements OnInit {
 
   // Cashier Shift Logs
   public cashierLogs: CashierLogItem[] = [
-    { id: 'L-201', cashier: 'Suhana Das', action: 'PRICE_OVERRIDE', details: 'Lavender Ash Polo manual line discount ₹150 (Promo auth #88)', timestamp: '2026-08-28 16:15' },
+    { id: 'L-201', cashier: 'Suhana Das', action: 'PRICE_OVERRIDE', details: 'Lavender Ash Polo manual line discount $10 (Promo auth #88)', timestamp: '2026-08-28 16:15' },
     { id: 'L-202', cashier: 'Suhana Das', action: 'TRANSACTION_HOLD', details: 'Register cart held with 3 items (Hold ID: PARK-9201)', timestamp: '2026-08-28 15:40' },
     { id: 'L-203', cashier: 'Suhana Das', action: 'CASH_DRAWER_OPEN', details: 'Manual drawer kick for customer cash change break', timestamp: '2026-08-28 11:20' },
-    { id: 'L-204', cashier: 'Suhana Das', action: 'REFUND_PROCESSED', details: 'Exchange refund processed for invoice INV-2026-0042 (₹1,250)', timestamp: '2026-08-28 10:35' }
+    { id: 'L-204', cashier: 'Suhana Das', action: 'REFUND_PROCESSED', details: 'Exchange refund processed for invoice INV-2026-0042 ($59)', timestamp: '2026-08-28 10:35' }
   ];
 
   // Shift & Drawer Reconciliation
   public reconciliation: ShiftReconciliation = {
-    openingFloat: 5000,
-    cashSales: 18450,
-    cardSales: 42300,
-    upiSales: 16800,
-    expectedCashInDrawer: 23450,
-    actualCountedCash: 23450,
+    openingFloat: 300,
+    cashSales: 1240,
+    cardSales: 2860,
+    upiSales: 690,
+    expectedCashInDrawer: 1540,
+    actualCountedCash: 1540,
     isBalanced: true
   };
 

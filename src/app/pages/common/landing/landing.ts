@@ -1,4 +1,4 @@
-import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -23,6 +23,7 @@ import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { MetalService } from '@services/metal/metal.service';
 import { OrderService } from '@services/order/order.service';
 import { ProductService } from '@services/product/product.service';
+import { MoneyPipe, STORE_CURRENCY, toMoney } from '@utils/money';
 
 interface Product {
   id: string;
@@ -102,7 +103,7 @@ const PRODUCT_ART: Array<{ match: RegExp; images: string[] }> = [
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [DecimalPipe, NgTemplateOutlet, RouterModule, FormsModule],
+  imports: [MoneyPipe, NgTemplateOutlet, RouterModule, FormsModule],
   templateUrl: './landing.html',
   styleUrls: ['./landing.scss'],
 })
@@ -359,7 +360,7 @@ export class Landing implements OnInit, OnDestroy {
               category: primaryCategory,
               brand: p.brand || 'NK Fashions',
               price: primaryVariant?.price ?? 0,
-              currencyCode: 'AUD',
+              currencyCode: STORE_CURRENCY,
               sku: primaryVariant?.sku ?? p.slug,
               rating: 5,
               reviewCount: variants.length > 0 ? variants.length * 4 : 8,
@@ -448,13 +449,13 @@ export class Landing implements OnInit, OnDestroy {
   }
 
   /**
-   * Currency shown in front of a product's price.
+   * Currency of a product's price.
    *
    * @param product The product.
-   * @returns Currency code, or rupees for the demo catalogue.
+   * @returns Currency code. Australian dollars unless the product names another.
    */
-  public currencyLabel(product: Product): string {
-    return product.currencyCode ?? 'Rs.';
+  public currencyOf(product: Product): string {
+    return product.currencyCode ?? STORE_CURRENCY;
   }
 
   /**
@@ -714,13 +715,13 @@ export class Landing implements OnInit, OnDestroy {
   public getCartTotals(): CartTotal[] {
     const totals: CartTotal[] = [];
     for (const item of this.cartItems) {
-      const currency: string = this.currencyLabel(item.product);
+      const currency: string = this.currencyOf(item.product);
       let total: CartTotal | undefined = totals.find((t: CartTotal): boolean => t.currency === currency);
       if (!total) {
         total = { currency, amount: 0 };
         totals.push(total);
       }
-      total.amount += item.product.price * item.quantity;
+      total.amount = toMoney(total.amount + item.product.price * item.quantity);
     }
     return totals;
   }
@@ -761,7 +762,7 @@ export class Landing implements OnInit, OnDestroy {
           delivery,
           currency: total.currency,
           items: this.cartItems
-            .filter((item: CartItem): boolean => this.currencyLabel(item.product) === total.currency)
+            .filter((item: CartItem): boolean => this.currencyOf(item.product) === total.currency)
             .map((item: CartItem) => ({
               name: item.product.name,
               qty: item.quantity,

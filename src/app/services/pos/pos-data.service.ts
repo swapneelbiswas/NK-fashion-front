@@ -3,8 +3,8 @@ import { Injectable } from '@angular/core';
 import { catchError, Observable, of, tap } from 'rxjs';
 import { PosRecords, PosSeed } from '@models/pos.model';
 
-/** Where the records are kept in the browser. */
-export const POS_STORAGE_KEY: string = 'nk_pos_records';
+/** Where the records are kept in the browser. The older `nk_pos_records` holds rupee amounts. */
+export const POS_STORAGE_KEY: string = 'nk_pos_records_aud';
 
 /**
  * Used if pos.json can't be loaded.

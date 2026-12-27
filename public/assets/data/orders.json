@@ -7,18 +7,18 @@
       {
         "name": "NK Exclusive Signature Hakoba Saree",
         "qty": 1,
-        "price": 3850,
+        "price": 189,
         "sku": "NF-SAR-001"
       },
       {
         "name": "Single Jersey Knitted Cotton Polo",
         "qty": 1,
-        "price": 1250,
+        "price": 59,
         "sku": "NF-POLO-72591"
       }
     ],
-    "total": 5100,
-    "currency": "₹",
+    "total": 248,
+    "currency": "AUD",
     "status": "Dispatched",
     "stepIndex": 3,
     "courier": "Blue Dart Express",
@@ -33,12 +33,12 @@
       {
         "name": "Exclusive Gorod Silk Festive Saree",
         "qty": 1,
-        "price": 5600,
+        "price": 279,
         "sku": "NF-SAR-002"
       }
     ],
-    "total": 5600,
-    "currency": "₹",
+    "total": 279,
+    "currency": "AUD",
     "status": "Delivered",
     "stepIndex": 4,
     "courier": "DHL Express",

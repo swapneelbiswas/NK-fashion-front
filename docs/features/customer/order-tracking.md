@@ -26,4 +26,4 @@ An `Order` consists of:
 
 ## Current data source
 
-The backend has no order API yet. `OrderService` reads example orders from `public/assets/data/orders.json` and saves new ones in this browser (`localStorage`, key `nk_orders`); the store doesn't receive them. The shop only takes orders while `mock_data` is `true` (local and dev builds). Otherwise the bag says that online ordering isn't available.
+The backend has no order API yet. `OrderService` reads example orders from `public/assets/data/orders.json` and saves new ones in this browser (`localStorage`, key `nk_orders_aud`); the store doesn't receive them. The shop only takes orders while `mock_data` is `true` (local and dev builds). Otherwise the bag says that online ordering isn't available.

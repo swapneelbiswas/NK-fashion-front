@@ -178,22 +178,22 @@
         <div class="reconciliation-grid">
           <div class="recon-card">
             <h4>Shift Opening Float</h4>
-            <div class="recon-val">₹{{ reconciliation.openingFloat | number }}</div>
+            <div class="recon-val">{{ reconciliation.openingFloat | money }}</div>
             <small>Initial cash inside counter drawer</small>
           </div>
           <div class="recon-card">
             <h4>Cash Sales Collected</h4>
-            <div class="recon-val">₹{{ reconciliation.cashSales | number }}</div>
+            <div class="recon-val">{{ reconciliation.cashSales | money }}</div>
             <small>Total cash payments taken</small>
           </div>
           <div class="recon-card">
             <h4>Card & UPI Collections</h4>
-            <div class="recon-val">₹{{ reconciliation.cardSales + reconciliation.upiSales | number }}</div>
-            <small>Digital payments (Card: ₹{{ reconciliation.cardSales | number }}, UPI: ₹{{ reconciliation.upiSales | number }})</small>
+            <div class="recon-val">{{ reconciliation.cardSales + reconciliation.upiSales | money }}</div>
+            <small>Digital payments (Card: {{ reconciliation.cardSales | money }}, UPI: {{ reconciliation.upiSales | money }})</small>
           </div>
           <div class="recon-card highlight">
             <h4>Expected Cash in Drawer</h4>
-            <div class="recon-val">₹{{ reconciliation.expectedCashInDrawer | number }}</div>
+            <div class="recon-val">{{ reconciliation.expectedCashInDrawer | money }}</div>
             <small>Float + Cash Sales</small>
           </div>
         </div>
@@ -201,10 +201,10 @@
         <div class="reconciliation-form">
           <h3>Physical Cash Count Input</h3>
           <div class="recon-input-row">
-            <label>Counted Cash (₹):</label>
+            <label>Counted Cash ($):</label>
             <input type="number" [(ngModel)]="reconciliation.actualCountedCash" (ngModelChange)="verifyReconciliation()" />
             <span class="recon-status-badge" [class.balanced]="reconciliation.isBalanced" [class.unbalanced]="!reconciliation.isBalanced">
-              {{ reconciliation.isBalanced ? '✓ Drawer Balanced (₹0 Variance)' : '⚠ Discrepancy Detected' }}
+              {{ reconciliation.isBalanced ? '✓ Drawer Balanced ($0 Variance)' : '⚠ Discrepancy Detected' }}
             </span>
           </div>
         </div>

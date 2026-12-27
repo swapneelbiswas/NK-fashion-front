@@ -7,6 +7,7 @@ import { AuthStateService } from '@services/auth/auth-state';
 import { OrderService } from '@services/order/order.service';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { LOYALTY_POINT_VALUE, MoneyPipe } from '@utils/money';
 
 export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty';
 
@@ -54,7 +55,7 @@ const PAGE_TABS: Record<string, CustomerTab> = {
 @Component({
   selector: 'app-customer-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PortalHeader, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './portal.html',
   styleUrls: ['./portal.scss'],
 })
@@ -64,6 +65,8 @@ export class CustomerPortal implements OnInit {
   public loyaltyId = 'NK-CUST-102';
   public loyaltyTier: 'Silver' | 'Gold' | 'Platinum' = 'Gold';
   public loyaltyPoints = 450;
+  /** Dollars that one point is worth. */
+  public readonly pointValue: number = LOYALTY_POINT_VALUE;
   public toastMessage: string | null = null;
 
   // Orders
@@ -77,8 +80,8 @@ export class CustomerPortal implements OnInit {
 
   // Wishlist
   public wishlistItems: WishlistItem[] = [
-    { id: '1', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 2950, image: '/assets/images/store/kurta-silk.svg', inStock: true },
-    { id: '2', name: 'Lal Sada Bengali Couple Matching Set', sku: 'NF-COP-001', category: 'Couples', price: 6400, image: '/assets/images/store/couple-red.svg', inStock: true }
+    { id: '1', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 149, image: '/assets/images/store/kurta-silk.svg', inStock: true },
+    { id: '2', name: 'Lal Sada Bengali Couple Matching Set', sku: 'NF-COP-001', category: 'Couples', price: 329, image: '/assets/images/store/couple-red.svg', inStock: true }
   ];
 
   // Loyalty Ledger

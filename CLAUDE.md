@@ -69,6 +69,7 @@ The portal pages switch views with an internal `activeTab`. Several routes point
 - Legacy services use `environment.api_url`. `src/environments/environment.ts` has a `target` switch, currently `'dev'`, which points at `http://localhost:5263`.
 - `npm run generate:models` generates code from `rest_api.yml`, which is the **legacy** spec. NK models are written by hand in `nk-fashion.model.ts`, so don't regenerate over them.
 
+- **Money:** prices are in AUD and include 10% GST. Use the `money` pipe, `formatMoney`, `toMoney` and `includedGst` from `@utils/money`; never write a currency symbol or tax rate in a page.
 - **No API yet:** POS sales, refunds and shifts use `PosDataService` (`pos.json` plus `localStorage`), and shop orders use `OrderService` (`orders.json` plus `localStorage`). `environment.mock_data` controls whether the POS may sell demo products and the shop may take demo orders.
 
 ## Recipe for a new NK service

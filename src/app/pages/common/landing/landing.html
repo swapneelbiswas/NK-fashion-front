@@ -168,7 +168,7 @@
         @for (rate of activeMetalRates; track rate.id) {
           <span>
             {{ rate.metalType }} {{ rate.metalPurity }}
-            {{ rate.currencyCode }} {{ rate.ratePerGram | number: '1.2-2' }}/g
+            {{ rate.ratePerGram | money: rate.currencyCode }}/g
           </span>
         }
       </div>
@@ -263,7 +263,7 @@
               Gross {{ item.grossWeightGrams }}g · Net {{ item.netMetalWeightGrams }}g
             </p>
             <p class="product__price">
-              {{ item.currencyCode }} {{ item.sellingPrice | number: '1.2-2' }}
+              {{ item.sellingPrice | money: item.currencyCode }}
             </p>
           </article>
         }
@@ -392,7 +392,7 @@
     <h3>{{ product.name }}</h3>
     <p class="product__price">
       @if (product.price > 0) {
-        {{ currencyLabel(product) }} {{ product.price | number }}
+        {{ product.price | money: currencyOf(product) }}
       } @else {
         Price on request
       }
@@ -557,7 +557,7 @@
       <i class="material-icons">check_circle</i>
       <p>Thank you! Your order is placed.</p>
       @for (order of placedOrders; track order.id) {
-      <p><strong>{{ order.orderNumber }}</strong>: {{ order.currency }} {{ order.total | number }}</p>
+      <p><strong>{{ order.orderNumber }}</strong>: {{ order.total | money: order.currency }}</p>
       }
       <p>Demo order: saved on this device only, not sent to the store.</p>
       <button class="shop-btn" (click)="toggleCartDrawer()">
@@ -583,7 +583,7 @@
         <div class="cart-item-details">
           <span class="item-brand">{{ item.product.brand }}</span>
           <h4 class="item-name">{{ item.product.name }}</h4>
-          <span class="item-price">{{ currencyLabel(item.product) }} {{ item.product.price | number }}</span>
+          <span class="item-price">{{ item.product.price | money: currencyOf(item.product) }}</span>
 
           <div class="item-qty-row">
             <div class="qty-selector">
@@ -622,10 +622,10 @@
   @if (cartItems.length > 0) {
   <div class="cart-drawer__footer">
     <div class="total-summary-row">
-      <span class="summary-label">Subtotal</span>
+      <span class="summary-label">Subtotal (AUD, incl. GST)</span>
       <span class="summary-value">
         @for (total of getCartTotals(); track total.currency) {
-        <span class="summary-amount">{{ total.currency }} {{ total.amount | number }}</span>
+        <span class="summary-amount">{{ total.amount | money: total.currency }}</span>
         }
       </span>
     </div>

@@ -29,18 +29,10 @@ import { PosDataService } from '@services/pos/pos-data.service';
 import { ProductService } from '@services/product/product.service';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { RECEIPT_STORE } from '@utils/constants';
+import { formatMoney, GST_PERCENT, includedGst, LOYALTY_POINT_VALUE, MoneyPipe, STORE_CURRENCY, toMoney } from '@utils/money';
 
 export type CashierTab = 'terminal' | 'parked' | 'history' | 'returns' | 'catalog' | 'shift';
-
-/**
- * Rounds an amount to two decimals.
- *
- * @param amount The amount.
- * @returns The rounded amount.
- */
-function toMoney(amount: number): number {
-  return Math.round(amount * 100) / 100;
-}
 
 /**
  * Next document number of this year, such as INV-2026-0090.
@@ -65,7 +57,7 @@ function nextNumber(prefix: string, used: string[]): string {
 @Component({
   selector: 'app-pos-terminal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PortalHeader, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './terminal.html',
   styleUrls: ['./terminal.scss'],
 })
@@ -92,6 +84,10 @@ export class PosTerminal implements OnInit {
   public completedInvoice = String();
 
   // Multi-tender Payment Config
+  /** Store details on the receipt. */
+  public readonly store: typeof RECEIPT_STORE = RECEIPT_STORE;
+  /** GST rate shown next to the tax amount. */
+  public readonly gstPercent: number = GST_PERCENT;
   public paymentMethod: 'Cash' | 'Card' | 'UPI' | 'Split' = 'Cash';
   public cashTendered = 0;
   public cashSplitPaid = 0;
@@ -121,7 +117,7 @@ export class PosTerminal implements OnInit {
 
   // 6. Shift Drawer & Float State
   public newFloatType: 'CASH_IN' | 'CASH_OUT' = 'CASH_IN';
-  public newFloatAmount = 1000;
+  public newFloatAmount = 50;
   public newFloatReason = 'Change Top-up';
 
   constructor(
@@ -224,7 +220,7 @@ export class PosTerminal implements OnInit {
 
         if (res.jewellery && res.jewellery.items.length > 0) {
           for (const ji of res.jewellery.items) {
-            liveItems.push(this.mapJewelleryItemToPosProduct(ji));
+            if (this.isInDollars(ji)) liveItems.push(this.mapJewelleryItemToPosProduct(ji));
           }
         } else if (!res.jewellery && environment.mock_data) {
           for (const ji of seed.jewellery) {
@@ -275,6 +271,16 @@ export class PosTerminal implements OnInit {
     this.catalogError =
       products.length === 0 ? 'There are no products to sell. Check the connection and reload.' : null;
     this.cd.detectChanges();
+  }
+
+  /**
+   * Checks that a piece is priced in the currency the register uses.
+   *
+   * @param ji Jewellery item.
+   * @returns `false` if it is priced in another currency.
+   */
+  private isInDollars(ji: JewelleryItemResponse): boolean {
+    return !ji.currencyCode || ji.currencyCode === STORE_CURRENCY;
   }
 
   /**
@@ -372,6 +378,10 @@ export class PosTerminal implements OnInit {
       next: (ji: JewelleryItemResponse): void => {
         if (ji.status !== 'InStock') {
           alert(`"${ji.productName}" can't be sold. Its status is ${ji.status}.`);
+          return;
+        }
+        if (!this.isInDollars(ji)) {
+          alert(`"${ji.productName}" can't be sold here. It is priced in ${ji.currencyCode}.`);
           return;
         }
         const mapped: PosProduct = this.mapJewelleryItemToPosProduct(ji);
@@ -474,17 +484,16 @@ export class PosTerminal implements OnInit {
       return acc + (price - (item.discount || 0));
     }, 0);
 
-    const pointsDiscount: number = Math.min(this.loyaltyPointsToRedeem * 1, rawTotal);
-    return Math.max(0, rawTotal - pointsDiscount);
+    const pointsDiscount: number = Math.min(this.loyaltyPointsToRedeem * LOYALTY_POINT_VALUE, rawTotal);
+    return toMoney(Math.max(0, rawTotal - pointsDiscount));
   }
 
   /**
-   * Calculates included 12% GST breakdown.
+   * Calculates the GST included in the total.
    * @returns Calculated tax amount.
    */
   public getTaxAmount(): number {
-    const subtotal: number = this.getSubtotal();
-    return Math.round((subtotal * 12) / 112);
+    return includedGst(this.getSubtotal());
   }
 
   /**
@@ -494,12 +503,12 @@ export class PosTerminal implements OnInit {
   public get paymentProblem(): string | null {
     const total: number = this.getSubtotal();
     if (this.paymentMethod === 'Cash' && (this.cashTendered || 0) < total) {
-      return `₹${(total - (this.cashTendered || 0)).toLocaleString()} still to pay.`;
+      return `${formatMoney(total - (this.cashTendered || 0))} still to pay.`;
     }
     if (this.paymentMethod === 'Split') {
       const cash: number = this.cashSplitPaid || 0;
       if (cash < 0 || cash > total) {
-        return `The cash part must be between ₹0 and ₹${total.toLocaleString()}.`;
+        return `The cash part must be between $0 and ${formatMoney(total)}.`;
       }
     }
     return null;
@@ -511,7 +520,7 @@ export class PosTerminal implements OnInit {
    */
   public getChangeDue(): number {
     if (this.paymentMethod === 'Cash' && this.cashTendered > this.getSubtotal()) {
-      return this.cashTendered - this.getSubtotal();
+      return toMoney(this.cashTendered - this.getSubtotal());
     }
     return 0;
   }
@@ -884,10 +893,10 @@ export class PosTerminal implements OnInit {
       records.returns.unshift(record);
     });
 
-    this.returnSuccessMessage = `Return processed successfully! Voucher/Refund ID: ${record.returnId} (Amount: ₹${refundValue.toLocaleString()}), approved by ${approvedBy}.`;
+    this.returnSuccessMessage = `Return processed successfully! Voucher/Refund ID: ${record.returnId} (Amount: ${formatMoney(refundValue)}), approved by ${approvedBy}.`;
     if (this.returnRefundType === 'Original Payment') {
       const cash: number = record.cashRefund;
-      this.returnSuccessMessage += ` Give ₹${cash.toLocaleString()} in cash and ₹${toMoney(refundValue - cash).toLocaleString()} to the card or UPI.`;
+      this.returnSuccessMessage += ` Give ${formatMoney(cash)} in cash and ${formatMoney(refundValue - cash)} to the card or UPI.`;
     }
     this.returnQuantity = 1;
   }
@@ -907,7 +916,7 @@ export class PosTerminal implements OnInit {
       this.records = this.posData.change((records: PosRecords): void => {
         records.floatEntries.unshift(entry);
       });
-      this.newFloatAmount = 1000;
+      this.newFloatAmount = 50;
     }
   }
 
@@ -917,7 +926,7 @@ export class PosTerminal implements OnInit {
   public startNewShift(): void {
     this.records = this.posData.current();
     const cash: number = this.totalCashInDrawer;
-    if (!confirm(`Close this shift and start the next one with ₹${cash.toLocaleString()} in the drawer?`)) {
+    if (!confirm(`Close this shift and start the next one with ${formatMoney(cash)} in the drawer?`)) {
       return;
     }
     this.records = this.posData.change((records: PosRecords): void => {
