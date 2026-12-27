@@ -169,6 +169,7 @@ const FALLBACK_ACL: RootAclConfig = {
         { label: 'My Orders & Tracking', route: '/customer/portal', page: 'after-delivery-list', icon: 'fa-box-open' },
         { label: 'Saved Wishlist', route: '/customer/option-list', page: 'option-list', icon: 'fa-heart' },
         { label: 'Address Book', route: '/customer/invoice-confirmation-list', page: 'invoice-confirmation-list', icon: 'fa-address-book' },
+        { label: 'Back to Shop', route: '/landing', page: 'after-delivery-list', icon: 'fa-store' },
       ],
     },
   },

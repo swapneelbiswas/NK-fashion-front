@@ -50,7 +50,8 @@ const PUBLIC_PREFIXES: string[] = [
  * public route (or bounce them to `/landing`) before that check resolves.
  * This service listens for auth state changes and corrects the route
  * once the real state is known:
- * - Authenticated on a public route → sent to their role's dashboard.
+ * - Authenticated on a public route → sent to their role's dashboard
+ *   (except customers on the shop, who may stay there).
  * - Authenticated on a route for a different role → sent to their own.
  * - Session cleared (logout / 401) while on a protected route → sent to `/landing`.
  */
@@ -112,6 +113,9 @@ export class RoleRouteEnforcer {
 
     const ownSegment: string = ROLE_SEGMENT[state.role];
     if (!ownSegment || url.startsWith(`/${ownSegment}`)) return;
+
+    // Customers can keep shopping while signed in.
+    if (ownSegment === AppRoutes.CUSTOMER && url.startsWith(`/${AppRoutes.LANDING}`)) return;
 
     this.router.navigateByUrl(ROLE_HOME[state.role]);
   }
