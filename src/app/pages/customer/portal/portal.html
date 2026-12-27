@@ -8,19 +8,9 @@
       <span>{{ toastMessage }}</span>
     </div>
 
-    <header class="portal-header">
-      <div class="header-title">
-        <h1>Customer Account Hub</h1>
-        <span class="subtext">Loyalty ID: <strong>{{ loyaltyId }}</strong> · <span class="tier-pill">{{ loyaltyTier }} Tier Member</span> ({{ loyaltyPoints }} Points)</span>
-      </div>
-      <div class="admin-profile">
-        <span class="avatar-tag">SR</span>
-        <div class="profile-details">
-          <span class="username">{{ customerName }}</span>
-          <span class="role">Verified Club Client</span>
-        </div>
-      </div>
-    </header>
+    <app-portal-header heading="My Account" roleLabel="Customer">
+      Loyalty ID: <strong>{{ loyaltyId }}</strong> · <span class="tier-pill">{{ loyaltyTier }} Tier Member</span> ({{ loyaltyPoints }} Points)
+    </app-portal-header>
     
     <!-- Tab Selectors Bar -->
     <nav class="portal-tabs">

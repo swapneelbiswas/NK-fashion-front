@@ -3,25 +3,13 @@
   <app-sidebar></app-sidebar>
 
   <div class="portal-main">
-    <header class="portal-header">
-      <div class="header-title">
-        <h1>System Admin Control Center</h1>
-        <span class="subtext">Live NK Fashion catalog, brands, categories, metals, jewellery, and store operations</span>
-      </div>
-      <div class="header-actions-right">
-        <button class="btn-refresh-api" type="button" (click)="loadAllApiData()" [disabled]="apiLoading">
+    <app-portal-header heading="Admin Control Centre" roleLabel="System Administrator">
+      Live NK Fashion catalog, brands, categories, metals, jewellery, and store operations
+      <button actions class="btn-refresh-api" type="button" (click)="loadAllApiData()" [disabled]="apiLoading">
           <i class="material-icons">refresh</i>
           <span>{{ apiLoading ? 'Syncing...' : 'Sync API' }}</span>
         </button>
-        <div class="admin-profile">
-          <span class="avatar-tag">SA</span>
-          <div class="profile-details">
-            <span class="username">System Administrator</span>
-            <span class="role">Global Operations Executive</span>
-          </div>
-        </div>
-      </div>
-    </header>
+    </app-portal-header>
 
     <!-- API Feedback Banners -->
     <div class="api-banner error" *ngIf="apiError">

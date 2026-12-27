@@ -23,7 +23,7 @@ Angular 21 frontend for **NK Fashions**, an ethnic boutique (sarees, kurta sets,
 - **No `any`** and **no empty string literal `''`**. Use `null`/`undefined`, or add `// eslint-disable-next-line no-restricted-syntax` where it can't be avoided, as `constants.ts` does.
 - **JSDoc on every class, method and function**, with `@param`/`@returns`.
 - No unused vars, `prefer-const`. Constructor injection is allowed (`prefer-inject` is off).
-- Styling: Tailwind 3 used through `@apply` in component `.scss`. **No inline Tailwind classes in HTML.** Shared styles are in `src/app/styles/*.scss`, and `public/assets/css` holds Font Awesome (`fa-*` icons).
+- Styling: Tailwind 3 used through `@apply` in component `.scss`. **No inline Tailwind classes in HTML.** Shared styles are in `src/app/styles/*.scss` (`_portal.scss` holds the layout, tabs and tables of the four portals; colours come from the tokens in `theme.scss`), and `public/assets/css` holds Font Awesome (`fa-*` icons).
 - After async work, call `this.cd.detectChanges()` (components use a `ChangeDetectorRef`). For several API calls in parallel, use `forkJoin` with `catchError(() => of(fallback))` on each call.
 - Handle the loading and error state for every API call.
 
@@ -45,7 +45,7 @@ services/
   product|category|brand|metal|jewellery|health   ← real NK API services
   everything else     legacy hospital app (uses environment.api_url)
 models/nk-fashion.model.ts   NK API types and enum label maps (PRODUCT_TYPE_LABELS, JEWELLERY_ITEM_STATUS_LABELS…)
-shared-components/    header, sidebar (driven by ACL navigation), loader, toaster, error-card
+shared-components/    header, portal-header (title + logged-in user), sidebar (driven by ACL navigation), loader, toaster, error-card
 utils/constants.ts    AppRoutes (+ *_CHILDREN) — add new route paths here
 utils/global/global-service.ts  GlobalUiService (toasts / error cards)
 ```

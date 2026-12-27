@@ -27,6 +27,7 @@ import { DemoUserService } from '@services/auth/demo-user.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { PosDataService } from '@services/pos/pos-data.service';
 import { ProductService } from '@services/product/product.service';
+import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
 
 export type CashierTab = 'terminal' | 'parked' | 'history' | 'returns' | 'catalog' | 'shift';
@@ -64,7 +65,7 @@ function nextNumber(prefix: string, used: string[]): string {
 @Component({
   selector: 'app-pos-terminal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, PortalHeader, Sidebar],
   templateUrl: './terminal.html',
   styleUrls: ['./terminal.scss'],
 })

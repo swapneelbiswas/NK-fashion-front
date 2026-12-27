@@ -1,0 +1,78 @@
+.portal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 1rem + 1.6vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+
+    // Zari-gold rule, as on the shop's headings.
+    &::after {
+      content: '';
+      display: block;
+      width: 3rem;
+      height: 2px;
+      margin-top: 0.5rem;
+      background: var(--color-accent);
+    }
+  }
+
+  p {
+    margin: 0.6rem 0 0;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+  }
+
+  &__title {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  &__side {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  &__avatar {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    border: 2px solid var(--color-accent);
+    background: var(--color-primary);
+    color: var(--color-text-cream);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.95rem;
+
+    span {
+      font-size: 0.8rem;
+      color: var(--color-text-muted);
+    }
+  }
+}
+
+@media (max-width: 639px) {
+  .profile {
+    display: none;
+  }
+}

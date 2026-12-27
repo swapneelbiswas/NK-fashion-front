@@ -3,19 +3,9 @@
   <app-sidebar></app-sidebar>
   
   <div class="portal-main">
-    <header class="portal-header">
-      <div class="header-title">
-        <h1>POS Cashier Terminal & Operations</h1>
-        <span class="subtext">Counter 01 · NK Fashions Kolkata Flagship (Park Street)</span>
-      </div>
-      <div class="admin-profile">
-        <span class="avatar-tag">PC</span>
-        <div class="profile-details">
-          <span class="username">Suhana Das</span>
-          <span class="role">Active Cashier Shift</span>
-        </div>
-      </div>
-    </header>
+    <app-portal-header heading="Cashier Terminal" roleLabel="POS Cashier">
+      Counter 01 · NK Fashions Kolkata Flagship (Park Street)
+    </app-portal-header>
     
     <!-- Tab Selectors Bar -->
     <nav class="portal-tabs">
@@ -50,80 +40,7 @@
       
       <!-- 1. Active Terminal Tab -->
       <div class="terminal-container" *ngIf="activeTab === 'terminal'">
-        <!-- Left Cart Panel -->
-        <div class="cart-panel">
-          <div class="cart-panel-header">
-            <h3>Active Register Cart</h3>
-            <button class="btn-park-order" *ngIf="cartItems.length > 0" (click)="parkCurrentCart()">
-              <i class="material-icons">pause</i> Park Sale
-            </button>
-          </div>
-
-          <div class="cart-empty" *ngIf="cartItems.length === 0">
-            <i class="material-icons">qr_code_scanner</i>
-            <p>Scan barcode or tap quick product lookup buttons on the right to start transaction checkout.</p>
-          </div>
-          
-          <div class="cart-table-wrapper" *ngIf="cartItems.length > 0">
-            <table class="data-table pos-table">
-              <thead>
-                <tr>
-                  <th>Product Details</th>
-                  <th>SKU</th>
-                  <th>Quantity</th>
-                  <th>Unit Price</th>
-                  <th>Item Discount</th>
-                  <th>Total</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let item of cartItems">
-                  <td><strong>{{ item.product.name }}</strong></td>
-                  <td><span class="code-badge">{{ item.product.sku }}</span></td>
-                  <td>
-                    <div class="qty-control">
-                      <button class="qty-btn" (click)="updateQuantity(item.product.id, -1)">-</button>
-                      <span class="qty-val">{{ item.quantity }}</span>
-                      <button class="qty-btn" [disabled]="!!item.product.jewelleryItemId" (click)="updateQuantity(item.product.id, 1)">+</button>
-                    </div>
-                  </td>
-                  <td>₹{{ item.product.price | number }}</td>
-                  <td>
-                    <input class="discount-input" type="number" 
-                           [(ngModel)]="item.discount" 
-                           (ngModelChange)="applyItemDiscount(item.product.id, item.discount)" 
-                           placeholder="0" min="0" [max]="item.product.price * item.quantity" />
-                  </td>
-                  <td><strong>₹{{ (item.product.price * item.quantity) - item.discount | number }}</strong></td>
-                  <td>
-                    <button class="delete-icon-btn" (click)="removeCartItem(item.product.id)">
-                      <i class="material-icons">delete</i>
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          
-          <!-- Totals Panel -->
-          <div class="totals-panel" *ngIf="cartItems.length > 0">
-            <div class="totals-row">
-              <span>Included GST (12%):</span>
-              <span>₹{{ getTaxAmount() | number }}</span>
-            </div>
-            <div class="totals-row grand">
-              <span>Grand Total Payable:</span>
-              <span>₹{{ getSubtotal() | number }}</span>
-            </div>
-            <div class="totals-row change-row" *ngIf="paymentMethod === 'Cash' && getChangeDue() > 0">
-              <span class="change-label">Change Return Due:</span>
-              <span class="change-amount">₹{{ getChangeDue() | number }}</span>
-            </div>
-          </div>
-        </div>
-        
-        <!-- Right Action Panel -->
+        <!-- Scanner and products -->
         <div class="action-panel">
           <!-- 1. Barcode Field (Mimics physical scanner) -->
           <div class="action-box">
@@ -137,20 +54,10 @@
             </form>
           </div>
           
-          <!-- 2. Customer Selector & Loyalty -->
-          <div class="action-box">
-            <h4>Customer Account & Loyalty</h4>
-            <select class="form-select" [(ngModel)]="selectedCustomer">
-              <option value="Walk-in Customer">Walk-in Customer (General)</option>
-              <option value="Siddharth Roy (NK-CUST-102 - Gold Member)">Siddharth Roy (Gold Member · 450 pts)</option>
-              <option value="Priyal Sen (NK-CUST-105 - Platinum Member)">Priyal Sen (Platinum Member · 890 pts)</option>
-            </select>
-          </div>
-          
           <!-- 3. Quick Lookup Catalog with Categories -->
           <div class="action-box">
             <div class="box-header-row">
-              <h4>Quick Speed Keys</h4>
+              <h4>Products</h4>
               <div class="category-pills">
                 <button type="button" class="pill-btn" [class.active]="selectedCategory === 'All'" (click)="selectedCategory = 'All'">All</button>
                 <button type="button" class="pill-btn" [class.active]="selectedCategory === 'Saree'" (click)="selectedCategory = 'Saree'">Sarees</button>
@@ -164,26 +71,96 @@
               <button type="button" class="quick-lookup-btn" 
                       *ngFor="let prod of filteredProducts" 
                       (click)="addProductToCart(prod)">
-                <span class="btn-sku">{{ prod.sku }}</span>
                 <span class="btn-name">{{ prod.name }}</span>
+                <span class="btn-sku">{{ prod.sku }}</span>
                 <span class="btn-price">₹{{ prod.price | number }}</span>
               </button>
             </div>
           </div>
-          
-          <!-- 4. Payment & Finalize Checkout -->
-          <div class="action-box payment-box" *ngIf="cartItems.length > 0">
-            <h4>Payment Tender Selection</h4>
+        </div>
+
+        <!-- Cart, customer and payment -->
+        <div class="cart-panel">
+          <div class="cart-panel-header">
+            <h3>Current Sale</h3>
+            <button class="btn-park-order" *ngIf="cartItems.length > 0" (click)="parkCurrentCart()">
+              <i class="material-icons">pause</i> Park Sale
+            </button>
+          </div>
+
+          @if (cartItems.length === 0) {
+          <div class="cart-empty">
+            <i class="material-icons">qr_code_scanner</i>
+            <p>Scan a barcode or tap a product to start a sale.</p>
+          </div>
+          } @else {
+          <ul class="cart-lines">
+            @for (item of cartItems; track item.product.id) {
+            <li class="cart-line">
+              <div class="cart-line__name">
+                <strong>{{ item.product.name }}</strong>
+                <span>{{ item.product.sku }} · ₹{{ item.product.price | number }}</span>
+              </div>
+              <button class="delete-icon-btn" [attr.aria-label]="'Remove ' + item.product.name" (click)="removeCartItem(item.product.id)">
+                <i class="material-icons">close</i>
+              </button>
+              <div class="cart-line__controls">
+                <div class="qty-control">
+                  <button class="qty-btn" aria-label="Decrease quantity" (click)="updateQuantity(item.product.id, -1)">−</button>
+                  <span class="qty-val">{{ item.quantity }}</span>
+                  <button class="qty-btn" aria-label="Increase quantity" [disabled]="!!item.product.jewelleryItemId" (click)="updateQuantity(item.product.id, 1)">+</button>
+                </div>
+                <label class="cart-line__discount">
+                  Discount ₹
+                  <input class="discount-input" type="number"
+                         [(ngModel)]="item.discount"
+                         (ngModelChange)="applyItemDiscount(item.product.id, item.discount)"
+                         placeholder="0" min="0" [max]="item.product.price * item.quantity" />
+                </label>
+                <strong class="cart-line__total">₹{{ (item.product.price * item.quantity) - item.discount | number }}</strong>
+              </div>
+            </li>
+            }
+          </ul>
+          }
+
+          <label class="customer-field">
+            <span>Customer</span>
+            <select class="form-select" [(ngModel)]="selectedCustomer">
+              <option value="Walk-in Customer">Walk-in Customer (General)</option>
+              <option value="Siddharth Roy (NK-CUST-102 - Gold Member)">Siddharth Roy (Gold Member · 450 pts)</option>
+              <option value="Priyal Sen (NK-CUST-105 - Platinum Member)">Priyal Sen (Platinum Member · 890 pts)</option>
+            </select>
+          </label>
+
+          @if (cartItems.length > 0) {
+          <div class="totals-panel">
+            <div class="totals-row">
+              <span>Included GST (12%):</span>
+              <span>₹{{ getTaxAmount() | number }}</span>
+            </div>
+            <div class="totals-row grand">
+              <span>Grand Total Payable:</span>
+              <span>₹{{ getSubtotal() | number }}</span>
+            </div>
+            <div class="totals-row change-row" *ngIf="paymentMethod === 'Cash' && getChangeDue() > 0">
+              <span class="change-label">Change Return Due:</span>
+              <span class="change-amount">₹{{ getChangeDue() | number }}</span>
+            </div>
+          </div>
+
+          <div class="payment-box">
+            <h4>Payment</h4>
             <div class="payment-method-selector">
               <button type="button" class="pay-method-btn" 
                       [class.active]="paymentMethod === 'Cash'" 
                       (click)="paymentMethod = 'Cash'">Cash</button>
               <button type="button" class="pay-method-btn" 
                       [class.active]="paymentMethod === 'Card'" 
-                      (click)="paymentMethod = 'Card'">Credit/Debit</button>
+                      (click)="paymentMethod = 'Card'">Card</button>
               <button type="button" class="pay-method-btn" 
                       [class.active]="paymentMethod === 'UPI'" 
-                      (click)="paymentMethod = 'UPI'">UPI / QR</button>
+                      (click)="paymentMethod = 'UPI'">UPI</button>
               <button type="button" class="pay-method-btn" 
                       [class.active]="paymentMethod === 'Split'" 
                       (click)="paymentMethod = 'Split'">Split</button>
@@ -215,9 +192,10 @@
             <p class="payment-problem" role="alert" *ngIf="saleError">{{ saleError }}</p>
             <button type="button" class="finalize-checkout-btn" [disabled]="!!paymentProblem || savingSale" (click)="processCheckout()">
               <i class="material-icons">receipt</i>
-              COMPLETE SALE & PRINT THERMAL RECEIPT
+              {{ savingSale ? 'SAVING…' : 'COMPLETE SALE' }}
             </button>
           </div>
+          }
         </div>
       </div>
 
