@@ -12,7 +12,7 @@ Everything else is grouped by purpose:
 | [api/](api/) | [openapi.json](api/openapi.json): the backend API contract. |
 | [planning/](planning/) | [Architecture plan](planning/architecture-plan.md), [platform specification](planning/platform-specs.md) and the [requirements chat notes](planning/requirements-chat-notes.md) they came from. |
 | [design/](design/) | [Storefront design plan](design/storefront-design-plan.md). |
-| [development/](development/) | [Coding rules](development/rules.md). Written for the older Koyama Shokai app; the conventions still apply, the domain parts don't. |
+| [development/](development/) | [Demo accounts](development/demo-accounts.md): user IDs, passwords and PINs for testing. [Coding rules](development/rules.md). Written for the older Koyama Shokai app; the conventions still apply, the domain parts don't. |
 | [legacy/](legacy/) | [Koyama Shokai changelog](legacy/koyama-changelog.md), kept for reference. |
 
 [`CLAUDE.md`](../CLAUDE.md) and [`README.md`](../README.md) stay in the project root because tools look for them there.
