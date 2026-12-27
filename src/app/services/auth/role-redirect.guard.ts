@@ -53,12 +53,7 @@ export class RoleRedirectGuard implements CanActivate {
           `/${AppRoutes.CASHIER}/${AppRoutes.CASHIER_CHILDREN.TERMINAL}`,
         );
 
-      case 'customer':
-      case 'hospital-staff':
-        return this.router.parseUrl(
-          `/${AppRoutes.CUSTOMER}/${AppRoutes.CUSTOMER_CHILDREN.PORTAL}`,
-        );
-
+      // Customers start in the shop.
       default:
         return this.router.parseUrl(`/${AppRoutes.LANDING}`);
     }
