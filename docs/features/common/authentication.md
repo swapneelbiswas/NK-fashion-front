@@ -11,7 +11,7 @@ Authentication uses a short-lived JWT access token and a refresh token, both iss
 The login page lives at `/login/:userType`, where `:userType` is one of `admin | leader | staff | hospital-staff` (internally mapped in the codebase as `admin | manager | pos | customer` in the retail context). This parameter serves as a UI layout and configuration hint.
 
 * **Admin / Manager / Customer**: Form requires `email` + `password`.
-* **POS Cashier**: Form requires selecting a Store Location, then entering their Cashier PIN code.
+* **POS Cashier**: Form requires a user ID and password, like the other roles.
 
 On submit, `AuthService.loginApi()` posts to `/api/Auth/login` and stores the returned tokens. The user's role comes from the access token, not from the login page they used. On success, the app routes to:
 
@@ -60,7 +60,7 @@ An app initializer calls `AuthService.me()`, which uses the stored refresh token
 
 * **`RoleGuard`**: Applied to `/admin`, `/manager`, `/pos`, and `/account`. Redirects unauthenticated sessions or redirects mismatched roles to their correct homes.
 * **`GuestGuard`**: Applied to public guest pages and login pages to redirect already logged-in users.
-* **`PageGuard`**: Applied to child routes to verify permissions against `allowedPages` arrays. If missing, redirects to sibling paths.
+* **`PageGuard`**: Applied to every portal route to verify permissions against `allowedPages` arrays. If missing, redirects to sibling paths.
 
 ---
 

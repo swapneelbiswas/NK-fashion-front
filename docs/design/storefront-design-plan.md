@@ -40,8 +40,8 @@ Dheu.in is an online fashion boutique specializing in traditional Indian ethnic 
 We will adapt these design elements directly into our Angular public landing page component and global styling layer.
 
 ### Phase 2.1: Loading Fonts & Setting Up Style Tokens
-- **Google Fonts Import**: Load `Tenor Sans` and `Outfit` inside [index.html](file:///i:/swap/project%20template/angular%20frontend/src/index.html).
-- **CSS Variable Definitions**: Add boutique custom tokens in [styles.scss](file:///i:/swap/project%20template/angular%20frontend/src/styles.scss):
+- **Google Fonts Import**: Load `Tenor Sans` and `Outfit` inside [index.html](../../src/index.html).
+- **CSS Variable Definitions**: Add boutique custom tokens in [styles.scss](../../src/styles.scss):
   ```scss
   :root {
     --boutique-primary: #700404;      /* Deep Maroon */

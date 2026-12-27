@@ -2,7 +2,7 @@
 
 Angular 21 frontend for **NK Fashions**, an ethnic boutique (sarees, kurta sets, jewellery). It has a public storefront, a POS cashier terminal, a store manager portal, a customer portal and an admin center. The backend is a .NET Web API.
 
-> **Heads-up:** the codebase began as a fork of an older hospital-delivery app called "Koyama Shokai". Leftovers from it are still everywhere: `hospital`, `room`, `leader`, `job`, `service_set`, `option` and `classification` services and models, `jp-localization.ts`, and route and page keys like `hospital-list`, `delivery-request-list` and `bill-closing`. [RULES.md](RULES.md) and [channellog.md](channellog.md) still describe that old app. Treat those parts as legacy. The **current NK domain** lives in `models/nk-fashion.model.ts` and in the `product`, `category`, `brand`, `metal`, `jewellery` and `health` services.
+> **Heads-up:** the codebase began as a fork of an older hospital-delivery app called "Koyama Shokai". Leftovers from it are still everywhere: `hospital`, `room`, `leader`, `job`, `service_set`, `option` and `classification` services and models, `jp-localization.ts`, and route and page keys like `hospital-list`, `delivery-request-list` and `bill-closing`. [docs/development/rules.md](docs/development/rules.md) and [docs/legacy/](docs/legacy/) still describe that old app. Treat those parts as legacy. The **current NK domain** lives in `models/nk-fashion.model.ts` and in the `product`, `category`, `brand`, `metal`, `jewellery` and `health` services.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Angular 21 frontend for **NK Fashions**, an ethnic boutique (sarees, kurta sets,
 | `npm run lint` | Run this after every edit to catch rule violations early |
 | `npm run g:page <role>/<name>` | Creates `src/app/pages/<role>/<name>` (wraps `ng g component`) |
 | `npm run g:service <name>` / `g:shared-component <name>` / `g:interceptor <name>` | Use these instead of `ng g` |
-| `npm test` | Karma/Jasmine. The only spec so far covers token auth (`auth.interceptor.spec.ts`) |
+| `npm test` | Karma/Jasmine. Specs sit next to the code: token auth, ACL, guards, login, shop cart and POS calculations |
 
 ## Stack and hard rules (enforced by ESLint, see `.eslintrc.json`)
 
@@ -30,7 +30,7 @@ Angular 21 frontend for **NK Fashions**, an ethnic boutique (sarees, kurta sets,
 ## Layout (`src/app`)
 
 ```
-app.config.ts         providers: router, HttpClient + authInterceptor, initAuth, RoleRouteEnforcer
+app.config.ts         providers: router, HttpClient + authInterceptor, ACL loading, initAuth, RoleRouteEnforcer
 routing/app.routes.ts all routes (one flat file)
 pages/
   common/landing      public storefront (API products; falls back to /assets/data/products.json)
@@ -50,12 +50,12 @@ utils/constants.ts    AppRoutes (+ *_CHILDREN) — add new route paths here
 utils/global/global-service.ts  GlobalUiService (toasts / error cards)
 ```
 
-The portal pages switch views with an internal `activeTab`. Several routes point at the **same component**, and `route.data.page` only exists for `PageGuard`.
+The portal pages switch views with an internal `activeTab`. Several routes point at the **same component**: `route.data.page` picks the tab (`PAGE_TABS` in the admin, manager and customer components; the cashier terminal uses the route path). `PortalReuseStrategy` keeps the component alive between those routes, so read route data by subscribing, not from the snapshot.
 
 ## Routing and auth
 
-- Sections are `/admin`, `/manager`, `/cashier` and `/customer`. Each section root (`''`) shows `Login` through `SectionEntryGuard` with `data.role`. Child routes use `canActivate: [RoleGuard]`, `canActivateChild: [PageGuard]` and `data: { page, role }`.
-- `PageGuard` allows a route only when `data.page` is in the user's `AuthState.allowedPages`, which comes from `acl.json`. **When you add a page, add its key to that role's `allowedPages` and `navigation` in `public/assets/data/acl.json`, and also in `FALLBACK_ACL`.**
+- Sections are `/admin`, `/manager`, `/cashier` and `/customer`. Each section root (`''`) shows `Login` through `SectionEntryGuard` with `data.role`. Portal routes use `canActivate: [RoleGuard, PageGuard]` and `data: { page, role }`.
+- `PageGuard` allows a route only when `data.page` is in the user's `AuthState.allowedPages`, which comes from `acl.json` (loaded once at startup; `FALLBACK_ACL` is used if that fails). **When you add a page, add its key to that role's `allowedPages` and `navigation` in `public/assets/data/acl.json`, and also in `FALLBACK_ACL`.**
 - The old paths `/leader`, `/staff` and `/hospital-staff` redirect to `/manager`, `/cashier` and `/customer`.
 - `ROLE_MAP`: `'0'` admin, `'1'` manager, `'2'` cashier, `'3'` customer.
 - `environment.mock_auth` picks the login mode. `true` (local and dev builds) simulates login in the browser; `false` (stage and prod) uses `/api/Auth/login` and `/api/Auth/refresh`. The expected API contract is in `docs/features/common/authentication.md`.
@@ -64,7 +64,7 @@ The portal pages switch views with an internal `activeTab`. Several routes point
 
 ## API
 
-- The spec is in `docs/API DOCS/openapi.json` ("NK Fashion API" v1). It covers `/api/brands`, `/api/categories` (+`/tree`), `/api/products` (+`/{id}/variants`), `/api/metaltypes`, `/api/metalpurities`, `/api/metalrates` (+`/current`), `/api/jewellerydetails` and `/api/jewellery-items` (+`/barcode/{barcode}`, `/{id}/status`).
+- The spec is in `docs/api/openapi.json` ("NK Fashion API" v1). It covers `/api/brands`, `/api/categories` (+`/tree`), `/api/products` (+`/{id}/variants`), `/api/metaltypes`, `/api/metalpurities`, `/api/metalrates` (+`/current`), `/api/jewellerydetails` and `/api/jewellery-items` (+`/barcode/{barcode}`, `/{id}/status`).
 - NK services call **relative `/api/...` URLs** with `withCredentials: true`. The dev proxy (`proxy.conf.json`) sends `/api` to `https://localhost:7205`. **Note:** the OpenAPI notes list `http://localhost:5173` / `https://localhost:7211`, so check which port the backend really runs on.
 - Legacy services use `environment.api_url`. `src/environments/environment.ts` has a `target` switch, currently `'dev'`, which points at `http://localhost:5263`.
 - `npm run generate:models` generates code from `rest_api.yml`, which is the **legacy** spec. NK models are written by hand in `nk-fashion.model.ts`, so don't regenerate over them.
@@ -75,12 +75,13 @@ Copy `services/product/product.service.ts`: `@Injectable({ providedIn: 'root' })
 
 ## Docs
 
-- [planning.md](planning.md): target architecture and feature plan
-- [docs/INDEX.md](docs/INDEX.md), `docs/roles/*`, `docs/features/*`: how features and roles are meant to work
-- [docs/boutique_design_plan.md](docs/boutique_design_plan.md): storefront visual direction
+- [docs/INDEX.md](docs/INDEX.md): start here. Put new documents in the matching `docs/` folder and add them to the index
+- `docs/roles/*`, `docs/features/*`: how features and roles are meant to work
+- [docs/planning/](docs/planning/): target architecture, platform specification and requirements notes
+- [docs/design/storefront-design-plan.md](docs/design/storefront-design-plan.md): storefront visual direction
 - `.agents/workflows/*.md`: step-by-step recipes (they assume the old app's conventions in places)
 
 ## Git
 
-- `main` is the default branch. Work goes on `dev`, which is local for now and not pushed yet.
+- `main` is the default branch. Work goes on `dev`: one branch per issue (`fix/...`, `feature/...`, `docs/...`), merged into `dev` with `--no-ff`.
 - Commit only when asked.
