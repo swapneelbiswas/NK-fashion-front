@@ -46,7 +46,7 @@
     </nav>
     
     <!-- Tab Contents -->
-    <div class="portal-body">
+    <div class="portal-body" [attr.inert]="savingSale ? true : null">
       
       <!-- 1. Active Terminal Tab -->
       <div class="terminal-container" *ngIf="activeTab === 'terminal'">
@@ -211,7 +211,8 @@
             </div>
             
             <p class="payment-problem" role="alert" *ngIf="paymentProblem">{{ paymentProblem }}</p>
-            <button type="button" class="finalize-checkout-btn" [disabled]="!!paymentProblem" (click)="processCheckout()">
+            <p class="payment-problem" role="alert" *ngIf="saleError">{{ saleError }}</p>
+            <button type="button" class="finalize-checkout-btn" [disabled]="!!paymentProblem || savingSale" (click)="processCheckout()">
               <i class="material-icons">receipt</i>
               COMPLETE SALE & PRINT THERMAL RECEIPT
             </button>
