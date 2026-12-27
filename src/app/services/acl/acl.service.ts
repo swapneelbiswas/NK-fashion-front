@@ -1,7 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, catchError, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { BehaviorSubject, catchError, map, Observable, of, tap, timeout } from 'rxjs';
 import { AclNavigationItem, RoleAclConfig, RootAclConfig } from '@models/acl.model';
+
+/** Longest that app startup waits for acl.json. */
+const ACL_TIMEOUT_MS: number = 3000;
 
 const FALLBACK_ACL: RootAclConfig = {
   version: '1.0.0',
@@ -185,17 +188,17 @@ export class AclService {
   private cachedAcl: RootAclConfig = FALLBACK_ACL;
   private aclSubject$ = new BehaviorSubject<RootAclConfig>(FALLBACK_ACL);
 
-  constructor(private http: HttpClient) {
-    this.loadAcl();
-  }
+  constructor(private http: HttpClient) {}
 
   /**
-   * Loads ACL from JSON static asset file.
+   * Loads ACL from JSON static asset file. Called once at startup; the built-in
+   * ACL is kept if the file is missing or slow.
    *
    * @returns Observable of the root ACL configuration.
    */
   public loadAcl(): Observable<RootAclConfig> {
     return this.http.get<RootAclConfig>(this.ACL_PATH).pipe(
+      timeout(ACL_TIMEOUT_MS),
       tap((acl: RootAclConfig): void => {
         if (acl && acl.roles) {
           this.cachedAcl = acl;
@@ -206,7 +209,6 @@ export class AclService {
         console.warn('[AclService] Could not load static acl.json, using fallback ACL:', err);
         return of(this.cachedAcl);
       }),
-      shareReplay(1),
     );
   }
 
