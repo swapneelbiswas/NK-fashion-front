@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>NK Fashions</title>
+  <circle cx="32" cy="32" r="28" fill="#155119"/>
+  <circle cx="32" cy="32" r="27.5" fill="none" stroke="#155119" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 7.2"/>
+  <circle cx="32" cy="32" r="26" fill="none" stroke="#d9a93a" stroke-width="1.5"/>
+  <path fill="#f1e7bf" d="M13 21 17.5 21 17.5 43 13 43Z M27 21 31.5 21 31.5 43 27 43Z M13 21 18.5 21 31.5 43 26 43Z M35 21 39.5 21 39.5 43 35 43Z M39.5 30.5 46 21 51.5 21 39.5 37.5Z M42 34 45 29.8 52.5 43 47 43Z"/>
+</svg>
