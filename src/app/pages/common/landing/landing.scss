@@ -1244,6 +1244,11 @@ button {
           border: 1px solid #cccccc;
 
           .qty-btn {
+            &:disabled {
+              opacity: 0.35;
+              cursor: not-allowed;
+            }
+
             background: none;
             border: none;
             width: 28px;

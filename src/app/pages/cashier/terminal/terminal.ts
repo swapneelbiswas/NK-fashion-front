@@ -24,6 +24,7 @@ export interface PosProduct {
   stock: number;
   warehouseStock: number;
   mumbaiStock: number;
+  /** Set for a single tracked piece: at most one can be sold. */
   jewelleryItemId?: number;
 }
 
@@ -401,13 +402,28 @@ export class PosTerminal implements OnInit {
    */
   public addProductToCart(product: PosProduct): void {
     const existing: RegisterItem | undefined = this.cartItems.find((item: RegisterItem): boolean => item.product.id === product.id);
+    if (product.jewelleryItemId && this.isParked(product.id)) {
+      alert(`"${product.name}" is a single piece and is already in a parked sale.`);
+      return;
+    }
     if (existing) {
-      existing.quantity += 1;
+      if (!product.jewelleryItemId) existing.quantity += 1;
     } else {
       this.cartItems.push({ product, quantity: 1, discount: 0 });
     }
     this.cashTendered = this.getSubtotal();
     this.cashSplitPaid = Math.floor(this.getSubtotal() / 2);
+  }
+
+  /**
+   * Checks whether a product is in a parked sale.
+   * @param productId The product ID.
+   * @returns `true` if a parked sale contains it.
+   */
+  private isParked(productId: string): boolean {
+    return this.parkedOrders.some((order: ParkedOrder): boolean =>
+      order.items.some((item: RegisterItem): boolean => item.product.id === productId),
+    );
   }
 
   /**
@@ -426,7 +442,7 @@ export class PosTerminal implements OnInit {
    */
   public updateQuantity(productId: string, change: number): void {
     const match: RegisterItem | undefined = this.cartItems.find((item: RegisterItem): boolean => item.product.id === productId);
-    if (match) {
+    if (match && !(change > 0 && match.product.jewelleryItemId)) {
       match.quantity += change;
       if (match.quantity <= 0) {
         this.removeCartItem(productId);

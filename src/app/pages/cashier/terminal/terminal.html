@@ -85,7 +85,7 @@
                     <div class="qty-control">
                       <button class="qty-btn" (click)="updateQuantity(item.product.id, -1)">-</button>
                       <span class="qty-val">{{ item.quantity }}</span>
-                      <button class="qty-btn" (click)="updateQuantity(item.product.id, 1)">+</button>
+                      <button class="qty-btn" [disabled]="!!item.product.jewelleryItemId" (click)="updateQuantity(item.product.id, 1)">+</button>
                     </div>
                   </td>
                   <td>₹{{ item.product.price | number }}</td>

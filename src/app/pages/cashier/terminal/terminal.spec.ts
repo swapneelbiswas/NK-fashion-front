@@ -1,0 +1,47 @@
+import { ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { PosProduct, PosTerminal } from '@pages/cashier/terminal/terminal';
+import { JewelleryService } from '@services/jewellery/jewellery.service';
+import { ProductService } from '@services/product/product.service';
+
+const SAREE: PosProduct = {
+  id: '1',
+  name: 'Saree',
+  sku: 'SAR-1',
+  category: 'Saree',
+  price: 1000,
+  stock: 5,
+  warehouseStock: 0,
+  mumbaiStock: 0,
+};
+const RING: PosProduct = { ...SAREE, id: 'JWL-7', name: 'Ring', sku: 'RING-7', jewelleryItemId: 7 };
+
+describe('PosTerminal', () => {
+  let pos: PosTerminal;
+  let jewellery: jasmine.SpyObj<JewelleryService>;
+
+  beforeEach(() => {
+    spyOn(window, 'alert');
+    jewellery = jasmine.createSpyObj<JewelleryService>('JewelleryService', [
+      'updateJewelleryItemStatus',
+      'getJewelleryItemByBarcode',
+    ]);
+    pos = new PosTerminal(
+      {} as ActivatedRoute,
+      {} as ProductService,
+      jewellery,
+      { detectChanges: (): void => undefined } as ChangeDetectorRef,
+    );
+  });
+
+  it('sells a tracked jewellery piece only once', () => {
+    pos.addProductToCart(RING);
+    pos.addProductToCart(RING);
+    pos.updateQuantity(RING.id, 1);
+    expect(pos.cartItems.map((item) => item.quantity)).toEqual([1]);
+
+    pos.parkCurrentCart();
+    pos.addProductToCart(RING);
+    expect(pos.cartItems.length).toBe(0);
+  });
+});
