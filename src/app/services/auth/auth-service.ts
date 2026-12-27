@@ -224,7 +224,17 @@ export class AuthService {
     }
     try {
       const state: AuthState = JSON.parse(raw);
-      return of(state);
+      // Use the current permissions, not the ones saved at login.
+      const roleAcl: RoleAclConfig | null = this.aclService.getRoleConfigSync(state.role);
+      return of(
+        roleAcl
+          ? {
+              ...state,
+              allowedPages: roleAcl.allowedPages,
+              permissions: roleAcl.permissions as Record<string, boolean>,
+            }
+          : state,
+      );
     } catch {
       return of(null);
     }
