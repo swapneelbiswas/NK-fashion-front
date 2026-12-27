@@ -338,7 +338,8 @@
             <div class="form-row-2">
               <div class="form-group">
                 <label>Return Quantity:</label>
-                <input type="number" [(ngModel)]="returnQuantity" min="1" [max]="selectedItemToReturn?.quantity || 1" />
+                <input type="number" [(ngModel)]="returnQuantity" min="1" [max]="returnableQuantity" />
+                <small>{{ returnableQuantity }} can still be returned</small>
               </div>
               <div class="form-group">
                 <label>Return Reason:</label>
@@ -368,9 +369,9 @@
             <div class="return-actions-row">
               <div class="refund-calc">
                 <span>Calculated Refund Amount:</span>
-                <strong>₹{{ (selectedItemToReturn?.product?.price || 0) * returnQuantity | number }}</strong>
+                <strong>₹{{ refundAmount | number }}</strong>
               </div>
-              <button class="btn-confirm-return" (click)="processItemReturn()">
+              <button class="btn-confirm-return" [disabled]="returnableQuantity === 0" (click)="processItemReturn()">
                 <i class="material-icons">verified</i> Process Return & Issue Credit
               </button>
             </div>
