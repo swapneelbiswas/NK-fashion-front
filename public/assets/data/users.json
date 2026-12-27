@@ -1,0 +1,9 @@
+{
+  "note": "Demo accounts, used only until the backend's /api/Auth is ready. This file is public: never put real passwords or PINs here.",
+  "users": [
+    { "user_id": "admin", "password": "demo-admin", "role": "admin", "name": "Demo Admin", "pin": "9021" },
+    { "user_id": "manager", "password": "demo-manager", "role": "manager", "name": "Demo Manager", "branch": "Park Street, Kolkata", "pin": "4826" },
+    { "user_id": "cashier", "password": "demo-cashier", "role": "cashier", "name": "Suhana Das", "branch": "Park Street, Kolkata" },
+    { "user_id": "customer", "password": "demo-customer", "role": "customer", "name": "Siddharth Roy" }
+  ]
+}

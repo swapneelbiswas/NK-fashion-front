@@ -38,7 +38,7 @@ The frontend expects the following. Only the `/api/Auth/refresh` path has been c
 * An invalid login or refresh returns an error status such as 401. A `{ message }` body on login is shown to the user.
 * Return 403, not 401, when a signed-in user lacks permission. A 401 on a fresh token ends the session.
 
-Set `mock_auth: false` in `src/environments/environment.ts` (and `environment.dev.ts`) to use these endpoints. While it is `true`, login is simulated.
+Set `mock_auth: false` in `src/environments/environment.ts` (and `environment.dev.ts`) to use these endpoints. While it is `true`, login checks the demo accounts in `public/assets/data/users.json`. That file is public, so never put real passwords in it.
 
 ### Expired tokens
 

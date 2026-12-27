@@ -8,7 +8,7 @@ export interface EnvConfig {
 export interface Environment extends EnvConfig {
   production: boolean;
   /**
-   * `true` simulates login in the browser (any password works, no tokens).
+   * `true` logs in with the demo accounts in /assets/data/users.json (no tokens).
    * `false` uses the real /api/Auth endpoints with access/refresh tokens.
    */
   mock_auth: boolean;
