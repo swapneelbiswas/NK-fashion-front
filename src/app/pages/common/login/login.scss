@@ -41,6 +41,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: 100% 50%;
       display: block;
       transition: transform 0.4s ease;
     }
@@ -52,11 +53,13 @@
 
   .login-title {
     font-family: var(--font-family-header);
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: 1.6rem;
+    font-weight: 400;
+    line-height: 1.2;
     text-align: center;
-    color: var(--color-text-brand);
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--color-text-primary);
     margin-bottom: 0.35rem;
   }
 
@@ -192,20 +195,28 @@
     flex: 1;
     padding: 0.75rem 1rem;
     border-radius: var(--radius-md);
-    font-size: 1rem;
+    font-size: 0.85rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    background: var(--color-primary);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    background: var(--color-secondary);
     color: var(--color-text-inverse);
     border: none;
     cursor: pointer;
-    box-shadow: 0 2px 6px var(--color-primary-glow);
     transition: all 0.2s ease;
 
     &:hover {
-      background: var(--color-primary-hover);
-      box-shadow: 0 4px 14px var(--color-primary-glow);
-      transform: translateY(-1px);
+      background: var(--color-secondary-hover);
+    }
+
+    &.btn-secondary {
+      background: transparent;
+      border: 1px solid var(--color-border-medium);
+      color: var(--color-text-primary);
+
+      &:hover {
+        border-color: var(--color-text-primary);
+      }
     }
 
     &:active {

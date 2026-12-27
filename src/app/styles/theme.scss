@@ -4,11 +4,11 @@
 // This file is the single source of truth for the entire application's color
 // scheme, surfaces, borders, typography, and status indicators.
 //
-// Designed with a modern, high-end Australian Boutique aesthetic:
-// - Primary: Deep Australian Coastal Navy / Eucalyptus Dusk (#1B363C)
-// - Accent: Sunlit Champagne Gold / Warm Australian Ochre (#D4AF37)
-// - Canvas & Surfaces: Warm Sandstone Linen (#F8F7F4) & Crisp Porcelain (#FFFFFF)
-// - Typography: Deep Charcoal Ink (#1A1D20) with warm editorial contrast
+// Classic Bengali boutique look:
+// - Primary: Bengal green (#155119) with cream text (#F1E7BF)
+// - Accent: zari gold (#D9A93A); calls to action in maroon (#700404)
+// - Surfaces: white and warm white, thin borders
+// - Type: Tenor Sans headings, light Outfit body text
 //
 // Altering colors here or applying data-theme presets transforms all components
 // across the storefront, POS terminal, staff & admin portals, tables, and modals.
@@ -16,55 +16,56 @@
 
 :root {
   // ----------------------------------------------------------------------------
-  // 1. Core Brand Colors (Default: Australian Coastal Luxe & Sunlit Gold)
+  // 1. Core Brand Colors (Default: Bengal Green & Zari Gold)
   // ----------------------------------------------------------------------------
-  --color-primary: #1B363C;              // Deep coastal eucalyptus dusk
-  --color-primary-hover: #13282D;        // Darker rich ocean depth
-  --color-primary-light: #E8EFF1;        // Gentle primary wash for tags/active pills
-  --color-primary-subtle: #F2F6F7;       // Very faint primary tint
-  --color-primary-glow: rgba(27, 54, 60, 0.16);
+  --color-primary: #155119; // Bengal green
+  --color-primary-hover: #0E3A12; // Darker green
+  --color-primary-light: #E6EFE3; // Green wash for tags and active pills
+  --color-primary-subtle: #F3F7F1; // Faintest green tint
+  --color-primary-glow: rgba(21, 81, 25, 0.16);
 
-  --color-accent: #D4AF37;               // Sunlit champagne gold
-  --color-accent-hover: #B8860B;         // Deep warm ochre gold
-  --color-accent-light: #FBF6EB;         // Soft warm sunlight sheen
-  --color-accent-subtle: #FDFBF7;        // Very faint golden shimmer
-  --color-accent-glow: rgba(212, 175, 55, 0.22);
+  --color-accent: #D9A93A; // Zari gold
+  --color-accent-hover: #9A6B12; // Deep gold
+  --color-accent-light: #FBF4E0; // Pale gold
+  --color-accent-subtle: #FEFBF3; // Faintest gold tint
+  --color-accent-glow: rgba(217, 169, 58, 0.22);
 
-  --color-secondary: #E07A5F;            // Australian Coral Reef / Sunset terracotta highlight
-  --color-secondary-hover: #C9664B;      // Deeper burnt coral
+  --color-secondary: #700404; // Maroon, for calls to action
+  --color-secondary-hover: #520202; // Darker maroon
 
   // ----------------------------------------------------------------------------
   // 2. Surfaces & Backgrounds
   // ----------------------------------------------------------------------------
-  --color-bg-page: #F8F7F4;              // Warm Australian linen / sandstone canvas
+  --color-bg-page: #FAFAF6; // Warm white canvas
   --color-bg-surface: #FFFFFF;           // Clean pure white card surface
   --color-bg-surface-elevated: #FFFFFF;  // Floating cards & modals
-  --color-bg-sidebar: #F4F2EC;           // Warm sidebar neutral
+  --color-bg-sidebar: #F6F7EC; // Pale ivory-green sidebar
   --color-bg-header: #FFFFFF;            // Navigation header background
-  --color-bg-alt: #F1EEE6;               // Subtle section & table header contrast
+  --color-bg-alt: #F3F3EA; // Section and table header contrast
   --color-bg-input: #FFFFFF;             // Form input background
-  --color-bg-input-readonly: #F3F1EC;    // Readonly input background
+  --color-bg-input-readonly: #F3F3EE; // Read-only input
 
   // ----------------------------------------------------------------------------
   // 3. Borders & Dividers
   // ----------------------------------------------------------------------------
-  --color-border-subtle: #F0ECE4;        // Softest card divider
-  --color-border-light: #E5E0D6;         // Standard input and container border
-  --color-border-medium: #D4CDBC;        // Emphasized outline / hover border
-  --color-border-focus: #1B363C;         // Input focus outline
-  --color-border-accent: #D4AF37;        // Gold accent border
+  --color-border-subtle: #EFEFE6; // Softest divider
+  --color-border-light: #E2E2D6; // Input and container border
+  --color-border-medium: #CBCBB9; // Hover border
+  --color-border-focus: #155119; // Input focus outline
+  --color-border-accent: #D9A93A; // Gold border
 
   // ----------------------------------------------------------------------------
   // 4. Typography & Text Hierarchy (Australian Editorial Contrast)
   // ----------------------------------------------------------------------------
-  --color-text-primary: #111827;         // Deep charcoal ink (High contrast readability)
+  --color-text-primary: #1C1D1D; // Near-black ink
   --color-text-secondary: #374151;       // Refined slate neutral (Labels & subtitles)
   --color-text-muted: #6B7280;           // Medium slate (Timestamps, hints, placeholders)
   --color-text-inverse: #FFFFFF;         // Pure white text on dark surfaces
-  --color-text-brand: #1B363C;           // Brand primary navy heading text
-  --color-text-accent: #9A7B1C;          // High-contrast antique gold text
-  --color-text-link: #1B363C;            // Interactive link text
-  --color-text-link-hover: #D4AF37;      // Link hover gold
+  --color-text-brand: #155119; // Brand heading text
+  --color-text-accent: #7D570E; // Readable gold text
+  --color-text-link: #155119; // Link text
+  --color-text-link-hover: #700404; // Link hover
+  --color-text-cream: #F1E7BF; // Cream text on green
 
   --font-family-header: "Tenor Sans", "Playfair Display", Georgia, serif;
   --font-family-base: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -92,16 +93,16 @@
   // ----------------------------------------------------------------------------
   // 6. Component Radius & Shadows
   // ----------------------------------------------------------------------------
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
   --radius-full: 9999px;
 
-  --shadow-sm: 0 1px 2px rgba(27, 54, 60, 0.05);
-  --shadow-md: 0 4px 12px rgba(27, 54, 60, 0.08);
-  --shadow-lg: 0 12px 28px rgba(27, 54, 60, 0.12);
-  --shadow-gold: 0 4px 16px rgba(212, 175, 55, 0.25);
+  --shadow-sm: 0 1px 2px rgba(21, 81, 25, 0.05);
+  --shadow-md: 0 4px 12px rgba(21, 81, 25, 0.08);
+  --shadow-lg: 0 12px 28px rgba(21, 81, 25, 0.12);
+  --shadow-gold: 0 4px 16px rgba(217, 169, 58, 0.25);
 
   // ----------------------------------------------------------------------------
   // 7. Backward-Compatibility Aliases (Maps directly to new tokens)

@@ -71,7 +71,7 @@ export class ManagerDashboard implements OnInit {
 
   // Stock items
   public stockItems: LocalStockItem[] = [
-    { id: '1', name: 'Dheu Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', physicalStock: 25, reservedStock: 3, availableStock: 22, reorderPoint: 10 },
+    { id: '1', name: 'NK Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', physicalStock: 25, reservedStock: 3, availableStock: 22, reorderPoint: 10 },
     { id: '2', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', physicalStock: 15, reservedStock: 1, availableStock: 14, reorderPoint: 8 },
     { id: '3', name: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', category: 'Saree', physicalStock: 4, reservedStock: 1, availableStock: 3, reorderPoint: 5 },
     { id: '4', name: 'Lal Sada Matching Couple Set', sku: 'NF-COP-001', category: 'Couple', physicalStock: 3, reservedStock: 2, availableStock: 1, reorderPoint: 5 },

@@ -15,7 +15,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/admin/summary',
       loginTitle: 'System Admin Control Room',
       loginSubtitle: 'Enter administrative credentials for system governance and branch oversight',
-      loginImage: '/assets/images/head_offices_admin.webp',
+      loginImage: '/assets/images/store/hero-saree.svg',
       allowedPages: [
         'summary-list',
         'branch-list',
@@ -68,7 +68,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/manager/summary',
       loginTitle: 'Store Manager Operations Portal',
       loginSubtitle: 'Access regional store inventory, transfers, and cashier action oversight',
-      loginImage: '/assets/images/head_office_leader.webp',
+      loginImage: '/assets/images/store/hero-kurta.svg',
       allowedPages: [
         'summary-list',
         'completed-distribution-list',
@@ -108,7 +108,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/cashier/terminal',
       loginTitle: 'POS Cashier Terminal',
       loginSubtitle: 'Retail store checkout register, barcode scanner, and split billing',
-      loginImage: '/assets/images/admin_staff.webp',
+      loginImage: '/assets/images/store/hero-couple.svg',
       allowedPages: [
         'delivery-request-list',
         'completed-distribution-list',
@@ -143,7 +143,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/customer/portal',
       loginTitle: 'Customer Boutique Lounge',
       loginSubtitle: 'Track your orders, saved wishlists, and boutique membership benefits',
-      loginImage: '/assets/images/hospital_staff.png',
+      loginImage: '/assets/images/store/hero-couple.svg',
       allowedPages: [
         'after-delivery-list',
         'user-list',
