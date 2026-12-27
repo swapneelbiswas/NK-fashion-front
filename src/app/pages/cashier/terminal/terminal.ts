@@ -50,6 +50,8 @@ export interface CompletedSaleItem {
   paymentMethod: string;
   items: RegisterItem[];
   taxAmount: number;
+  /** Cash kept in the drawer: all, part (split) or none of the total. */
+  cashAmount: number;
   timestamp: string;
 }
 
@@ -62,6 +64,8 @@ export interface ReturnItemRecord {
   sku: string;
   quantity: number;
   refundAmount: number;
+  /** Part of the refund paid out of the drawer. */
+  cashRefund: number;
   reason: string;
   refundType: 'Store Credit Voucher' | 'Original Payment';
   timestamp: string;
@@ -142,6 +146,7 @@ export class PosTerminal implements OnInit {
       total: 5100,
       paymentMethod: 'Card',
       taxAmount: 546,
+      cashAmount: 0,
       timestamp: '2026-08-28 17:30',
       items: [
         { product: { id: '1', name: 'NK Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 }, quantity: 1, discount: 0 },
@@ -155,6 +160,7 @@ export class PosTerminal implements OnInit {
       total: 1250,
       paymentMethod: 'Cash',
       taxAmount: 133,
+      cashAmount: 1250,
       timestamp: '2026-08-28 16:45',
       items: [
         { product: { id: '5', name: 'Single Jersey Knitted Cotton Polo - Lavender Ash', sku: 'NF-POLO-72591', category: 'Polos', price: 1250, stock: 25, warehouseStock: 60, mumbaiStock: 12 }, quantity: 1, discount: 0 }
@@ -167,6 +173,7 @@ export class PosTerminal implements OnInit {
       total: 5600,
       paymentMethod: 'UPI',
       taxAmount: 600,
+      cashAmount: 0,
       timestamp: '2026-08-28 14:10',
       items: [
         { product: { id: '3', name: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', category: 'Saree', price: 5600, stock: 8, warehouseStock: 18, mumbaiStock: 2 }, quantity: 1, discount: 0 }
@@ -199,6 +206,7 @@ export class PosTerminal implements OnInit {
       sku: 'NF-POLO-72591',
       quantity: 1,
       refundAmount: 1250,
+      cashRefund: 0,
       reason: 'Color Preference',
       refundType: 'Store Credit Voucher',
       timestamp: '2026-08-27 15:20'
@@ -366,15 +374,20 @@ export class PosTerminal implements OnInit {
    * @returns Cash in drawer sum.
    */
   public get totalCashInDrawer(): number {
-    const cashSalesTotal: number = this.salesHistory
-      .filter((s: CompletedSaleItem): boolean => s.paymentMethod === 'Cash')
-      .reduce((acc: number, s: CompletedSaleItem): number => acc + s.total, 0);
+    const cashSalesTotal: number = this.salesHistory.reduce(
+      (acc: number, s: CompletedSaleItem): number => acc + s.cashAmount,
+      0,
+    );
+    const cashRefundTotal: number = this.returnsHistory.reduce(
+      (acc: number, r: ReturnItemRecord): number => acc + r.cashRefund,
+      0,
+    );
 
     const floatNet: number = this.floatEntries.reduce((acc: number, f: CashFloatEntry): number => {
       return f.type === 'CASH_IN' ? acc + f.amount : acc - f.amount;
     }, 0);
 
-    return this.shiftOpeningFloat + cashSalesTotal + floatNet;
+    return toMoney(this.shiftOpeningFloat + cashSalesTotal + floatNet - cashRefundTotal);
   }
 
   /**
@@ -596,6 +609,7 @@ export class PosTerminal implements OnInit {
       total,
       paymentMethod: this.paymentMethod,
       taxAmount: this.getTaxAmount(),
+      cashAmount: this.getCashReceived(total),
       items: [...this.cartItems],
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
     };
@@ -603,6 +617,31 @@ export class PosTerminal implements OnInit {
     this.salesHistory.unshift(saleRecord);
     this.receiptToPrint = saleRecord;
     this.checkoutComplete = true;
+  }
+
+  /**
+   * Cash that stays in the drawer after a sale.
+   * @param total Sale total.
+   * @returns Cash amount.
+   */
+  private getCashReceived(total: number): number {
+    if (this.paymentMethod === 'Cash') return total;
+    return this.paymentMethod === 'Split' ? this.cashSplitPaid || 0 : 0;
+  }
+
+  /**
+   * Cash paid out for a refund. A split sale is refunded in cash first, up to
+   * the cash that was paid; the rest goes back to the card or UPI.
+   * @param sale The original sale.
+   * @param refund Refund amount.
+   * @returns Cash amount.
+   */
+  private getCashRefund(sale: CompletedSaleItem, refund: number): number {
+    if (this.returnRefundType !== 'Original Payment') return 0;
+    const alreadyRefunded: number = this.returnsHistory
+      .filter((r: ReturnItemRecord): boolean => r.originalInvoice === sale.invoice)
+      .reduce((sum: number, r: ReturnItemRecord): number => sum + r.cashRefund, 0);
+    return toMoney(Math.min(refund, Math.max(0, sale.cashAmount - alreadyRefunded)));
   }
 
   /**
@@ -731,6 +770,7 @@ export class PosTerminal implements OnInit {
       sku: this.selectedItemToReturn.product.sku,
       quantity: this.returnQuantity,
       refundAmount: refundValue,
+      cashRefund: this.getCashRefund(this.foundSaleForReturn, refundValue),
       reason: this.returnReason,
       refundType: this.returnRefundType,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
@@ -738,6 +778,10 @@ export class PosTerminal implements OnInit {
 
     this.returnsHistory.unshift(newReturnRecord);
     this.returnSuccessMessage = `Return processed successfully! Voucher/Refund ID: ${newReturnRecord.returnId} (Amount: ₹${refundValue.toLocaleString()})`;
+    if (this.returnRefundType === 'Original Payment') {
+      const cash: number = newReturnRecord.cashRefund;
+      this.returnSuccessMessage += ` Give ₹${cash.toLocaleString()} in cash and ₹${toMoney(refundValue - cash).toLocaleString()} to the card or UPI.`;
+    }
     this.enteredPin = String();
     this.returnQuantity = 1;
   }
