@@ -3,7 +3,8 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of, Subscription } from 'rxjs';
+import { catchError, concat, forkJoin, map, Observable, of, Subscription, toArray } from 'rxjs';
+import { environment } from '@env/environment';
 import {
   CategoryResponse,
   JewelleryItemResponse,
@@ -14,10 +15,13 @@ import {
   ProductType,
   ProductVariantResponse,
 } from '@models/nk-fashion.model';
+import { DeliveryDetails, NewShopOrder, ShopOrder } from '@models/order.model';
+import { AuthStateService } from '@services/auth/auth-state';
 import { CategoryService } from '@services/category/category.service';
 import { HealthCheckService, HealthStatus } from '@services/health/health-check.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { MetalService } from '@services/metal/metal.service';
+import { OrderService } from '@services/order/order.service';
 import { ProductService } from '@services/product/product.service';
 
 interface Product {
@@ -40,6 +44,12 @@ interface Product {
   /** A single tracked piece: at most one can be bought. */
   isUnique?: boolean;
   variants?: ProductVariantResponse[];
+}
+
+/** Total of the bag in one currency. */
+interface CartTotal {
+  currency: string;
+  amount: number;
 }
 
 interface CartItem {
@@ -109,6 +119,15 @@ export class Landing implements OnInit, OnDestroy {
   // UI State
   public activeHeroSlide: number = 0;
   public showCartDrawer: boolean = false;
+
+  // Checkout
+  /** False where orders can't reach the store yet, so none are taken. */
+  public readonly canOrder: boolean = environment.mock_data;
+  public showCheckout: boolean = false;
+  public placingOrder: boolean = false;
+  public checkoutError: string | null = null;
+  public placedOrders: ShopOrder[] = [];
+  public delivery: DeliveryDetails = { name: String(), phone: String(), address: String() };
   public showAccountDropdown: boolean = false;
   public showMobileMenu: boolean = false;
   public showSearch: boolean = false;
@@ -230,6 +249,8 @@ export class Landing implements OnInit, OnDestroy {
     private readonly metalService: MetalService,
     private readonly jewelleryService: JewelleryService,
     private readonly cd: ChangeDetectorRef,
+    private readonly orderService: OrderService,
+    private readonly authState: AuthStateService,
   ) {}
 
   /**
@@ -287,7 +308,9 @@ export class Landing implements OnInit, OnDestroy {
           this.navCategories = res.categories.map((c: CategoryResponse): string => c.name);
         }
         this.activeMetalRates = res.rates.filter((r: MetalRateResponse): boolean => !r.effectiveToUtc);
-        this.jewelleryItems = res.jewellery?.items ?? [];
+        this.jewelleryItems = (res.jewellery?.items ?? []).filter(
+          (item: JewelleryItemResponse): boolean => !this.orderService.isOrdered(item.barcode),
+        );
 
         if (res.products && res.products.length > 0) {
           this.isLiveApiCatalog = true;
@@ -616,7 +639,8 @@ export class Landing implements OnInit, OnDestroy {
    * @param product The product catalog item to add.
    */
   public addToCart(product: Product): void {
-    if (!(product.price > 0)) return;
+    if (!(product.price > 0) || this.placingOrder) return;
+    this.placedOrders = [];
     const existing: CartItem | undefined = this.cartItems.find(
       (item: CartItem): boolean => item.product.id === product.id,
     );
@@ -683,15 +707,94 @@ export class Landing implements OnInit, OnDestroy {
   }
 
   /**
-   * Calculates the total cost of all products currently in the shopping cart.
+   * Adds up the bag. Amounts in different currencies are never added together.
    *
-   * @returns The total cart value.
+   * @returns One total for each currency in the bag.
    */
-  public getCartTotal(): number {
-    return this.cartItems.reduce(
-      (acc: number, item: CartItem): number => acc + item.product.price * item.quantity,
-      0,
+  public getCartTotals(): CartTotal[] {
+    const totals: CartTotal[] = [];
+    for (const item of this.cartItems) {
+      const currency: string = this.currencyLabel(item.product);
+      let total: CartTotal | undefined = totals.find((t: CartTotal): boolean => t.currency === currency);
+      if (!total) {
+        total = { currency, amount: 0 };
+        totals.push(total);
+      }
+      total.amount += item.product.price * item.quantity;
+    }
+    return totals;
+  }
+
+  /**
+   * Opens the delivery form with the signed-in customer's name.
+   */
+  public startCheckout(): void {
+    this.checkoutError = null;
+    this.showCheckout = true;
+    if (!this.delivery.name && this.authState.role === 'customer') {
+      this.delivery.name = this.authState.get()?.user_name ?? String();
+    }
+  }
+
+  /**
+   * Places the order, split into one order for each currency in the bag.
+   */
+  public placeOrder(): void {
+    if (this.placingOrder || !this.canOrder || this.cartItems.length === 0) return;
+
+    const delivery: DeliveryDetails = {
+      name: this.delivery.name.trim(),
+      phone: this.delivery.phone.trim(),
+      address: this.delivery.address.trim(),
+    };
+    if (!delivery.name || !delivery.address || !/^\+?[\d\s()-]{7,20}$/.test(delivery.phone)) {
+      this.checkoutError = 'Enter your name, a valid phone number and your address.';
+      return;
+    }
+
+    const loginId: string | null =
+      this.authState.role === 'customer' ? (this.authState.get()?.login_id ?? null) : null;
+    const orders: Array<Observable<ShopOrder>> = this.getCartTotals().map(
+      (total: CartTotal): Observable<ShopOrder> => {
+        const order: NewShopOrder = {
+          loginId,
+          delivery,
+          currency: total.currency,
+          items: this.cartItems
+            .filter((item: CartItem): boolean => this.currencyLabel(item.product) === total.currency)
+            .map((item: CartItem) => ({
+              name: item.product.name,
+              qty: item.quantity,
+              price: item.product.price,
+              sku: item.product.sku ?? item.product.id,
+            })),
+        };
+        return this.orderService.place(order);
+      },
     );
+
+    this.placingOrder = true;
+    this.checkoutError = null;
+    concat(...orders)
+      .pipe(toArray())
+      .subscribe({
+        next: (placed: ShopOrder[]): void => {
+          this.placedOrders = placed;
+          this.placingOrder = false;
+          this.showCheckout = false;
+          this.cartItems = [];
+          this.jewelleryItems = this.jewelleryItems.filter(
+            (item: JewelleryItemResponse): boolean => !this.orderService.isOrdered(item.barcode),
+          );
+          this.cd.detectChanges();
+        },
+        error: (err: unknown): void => {
+          console.error('[Landing] Could not place the order:', err);
+          this.placingOrder = false;
+          this.checkoutError = 'Your order could not be placed. Please try again.';
+          this.cd.detectChanges();
+        },
+      });
   }
 
   /**
@@ -711,6 +814,7 @@ export class Landing implements OnInit, OnDestroy {
    */
   public clearCart(): void {
     this.cartItems = [];
+    this.showCheckout = false;
   }
 
   /**

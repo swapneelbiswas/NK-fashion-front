@@ -1,4 +1,9 @@
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectorRef } from '@angular/core';
+import { of } from 'rxjs';
 import { Landing } from '@pages/common/landing/landing';
+import { AuthStateService } from '@services/auth/auth-state';
+import { ORDER_STORAGE_KEY, OrderService } from '@services/order/order.service';
 
 type ShopProduct = Parameters<Landing['addToCart']>[0];
 
@@ -9,7 +14,7 @@ type ShopProduct = Parameters<Landing['addToCart']>[0];
  */
 function createShop(): Landing {
   const unused: never = null as never;
-  return new Landing(unused, unused, unused, unused, unused, unused, unused);
+  return new Landing(unused, unused, unused, unused, unused, unused, unused, unused, unused);
 }
 
 describe('Landing cart', () => {
@@ -32,5 +37,54 @@ describe('Landing cart', () => {
 
     shop.updateQuantity('JEWEL-1', -1);
     expect(shop.getCartItemCount()).toBe(0);
+  });
+});
+
+describe('Landing checkout', () => {
+  let shop: Landing;
+  let orders: OrderService;
+
+  beforeEach(() => {
+    localStorage.removeItem(ORDER_STORAGE_KEY);
+    const authState: AuthStateService = new AuthStateService();
+    authState.set({ role: 'customer', login_id: 'c1', allowedPages: [], allowedActions: [] });
+    orders = new OrderService({ get: () => of([]) } as unknown as HttpClient);
+    const unused: never = null as never;
+    const cd: ChangeDetectorRef = { detectChanges: (): void => undefined } as ChangeDetectorRef;
+    shop = new Landing(unused, unused, unused, unused, unused, unused, cd, orders, authState);
+    shop.addToCart({ id: '1', sku: 'A', price: 100, currencyCode: 'AUD' } as ShopProduct);
+    shop.updateQuantity('1', 1);
+    shop.addToCart({ id: '2', sku: 'B', price: 3850 } as ShopProduct);
+    shop.startCheckout();
+  });
+
+  afterEach(() => localStorage.removeItem(ORDER_STORAGE_KEY));
+
+  it('keeps the bag until the delivery details are complete', () => {
+    shop.delivery = { name: 'A', phone: 'abc', address: 'B' };
+    shop.placeOrder();
+    expect(shop.checkoutError).not.toBeNull();
+    expect(shop.getCartItemCount()).toBe(3);
+  });
+
+  it('places one order for each currency', () => {
+    shop.delivery = { name: 'A', phone: '+91 98300 00000', address: 'B' };
+    shop.placeOrder();
+    expect(shop.placedOrders.map((o) => [o.currency, o.total])).toEqual([
+      ['AUD', 200],
+      ['Rs.', 3850],
+    ]);
+    expect(new Set(shop.placedOrders.map((o) => o.orderNumber)).size).toBe(2);
+    expect(shop.getCartItemCount()).toBe(0);
+    orders.getOrders('c1').subscribe((list) => expect(list.length).toBe(2));
+    orders.getOrders('someone-else').subscribe((list) => expect(list.length).toBe(0));
+  });
+
+  it('keeps the bag if the order cannot be saved', () => {
+    spyOn(Storage.prototype, 'setItem').and.throwError('full');
+    shop.delivery = { name: 'A', phone: '+91 98300 00000', address: 'B' };
+    shop.placeOrder();
+    expect(shop.checkoutError).not.toBeNull();
+    expect(shop.getCartItemCount()).toBe(3);
   });
 });

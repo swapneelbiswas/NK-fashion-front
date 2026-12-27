@@ -552,7 +552,19 @@
   </div>
 
   <div class="cart-drawer__content">
-    @if (cartItems.length === 0) {
+    @if (placedOrders.length > 0) {
+    <div class="cart-empty-message" role="status">
+      <i class="material-icons">check_circle</i>
+      <p>Thank you! Your order is placed.</p>
+      @for (order of placedOrders; track order.id) {
+      <p><strong>{{ order.orderNumber }}</strong>: {{ order.currency }} {{ order.total | number }}</p>
+      }
+      <p>Demo order: saved on this device only, not sent to the store.</p>
+      <button class="shop-btn" (click)="toggleCartDrawer()">
+        CONTINUE BROWSING
+      </button>
+    </div>
+    } @else if (cartItems.length === 0) {
     <div class="cart-empty-message">
       <i class="material-icons">shopping_bag</i>
       <p>Your shopping bag is currently empty.</p>
@@ -611,11 +623,43 @@
   <div class="cart-drawer__footer">
     <div class="total-summary-row">
       <span class="summary-label">Subtotal</span>
-      <span class="summary-value">{{ currencyLabel(cartItems[0].product) }} {{ getCartTotal() | number }}</span>
+      <span class="summary-value">
+        @for (total of getCartTotals(); track total.currency) {
+        <span class="summary-amount">{{ total.currency }} {{ total.amount | number }}</span>
+        }
+      </span>
     </div>
-    <p class="tax-shipping-note">Taxes and shipping calculated at checkout.</p>
-    <button class="checkout-action-btn">PROCEED TO CHECKOUT</button>
-    <button class="clear-cart-action-btn" (click)="clearCart()">
+    <p class="tax-shipping-note">Shipping is not included.</p>
+    @if (!canOrder) {
+    <p class="checkout-error" role="status">
+      Online ordering isn't available yet. Please contact the store to buy these items.
+    </p>
+    } @else if (showCheckout) {
+    <form class="checkout-form" (ngSubmit)="placeOrder()">
+      <label>
+        Full name
+        <input name="deliveryName" autocomplete="name" maxlength="100" [(ngModel)]="delivery.name" />
+      </label>
+      <label>
+        Phone
+        <input name="deliveryPhone" type="tel" autocomplete="tel" maxlength="20" [(ngModel)]="delivery.phone" />
+      </label>
+      <label>
+        Delivery address
+        <textarea name="deliveryAddress" rows="2" autocomplete="street-address" maxlength="300" [(ngModel)]="delivery.address"></textarea>
+      </label>
+      <p class="tax-shipping-note">Payment: cash on delivery.</p>
+      @if (checkoutError) {
+      <p class="checkout-error" role="alert">{{ checkoutError }}</p>
+      }
+      <button type="submit" class="checkout-action-btn" [disabled]="placingOrder">
+        {{ placingOrder ? 'PLACING ORDER…' : 'PLACE ORDER' }}
+      </button>
+    </form>
+    } @else {
+    <button class="checkout-action-btn" (click)="startCheckout()">PROCEED TO CHECKOUT</button>
+    }
+    <button class="clear-cart-action-btn" [disabled]="placingOrder" (click)="clearCart()">
       CLEAR ALL
     </button>
   </div>

@@ -2,21 +2,12 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Data, RouterModule } from '@angular/router';
+import { ShopOrder } from '@models/order.model';
+import { AuthStateService } from '@services/auth/auth-state';
+import { OrderService } from '@services/order/order.service';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
 
 export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty';
-
-export interface CustomerOrderItem {
-  id: string;
-  orderNumber: string;
-  items: { name: string; qty: number; price: number; sku: string }[];
-  total: number;
-  status: 'Placed' | 'Confirmed' | 'Dispatched' | 'Delivered';
-  stepIndex: number; // 1: Placed, 2: Confirmed, 3: Dispatched, 4: Delivered
-  courier: string;
-  trackingNumber: string;
-  date: string;
-}
 
 export interface AddressItem {
   id: string;
@@ -75,35 +66,7 @@ export class CustomerPortal implements OnInit {
   public toastMessage: string | null = null;
 
   // Orders
-  public orders: CustomerOrderItem[] = [
-    {
-      id: '1',
-      orderNumber: 'NF-2026-8809',
-      items: [
-        { name: 'NK Exclusive Signature Hakoba Saree', qty: 1, price: 3850, sku: 'NF-SAR-001' },
-        { name: 'Single Jersey Knitted Cotton Polo', qty: 1, price: 1250, sku: 'NF-POLO-72591' }
-      ],
-      total: 5100,
-      status: 'Dispatched',
-      stepIndex: 3,
-      courier: 'Blue Dart Express',
-      trackingNumber: 'BLUEDART-8829101',
-      date: '2026-08-28'
-    },
-    {
-      id: '2',
-      orderNumber: 'NF-2026-8711',
-      items: [
-        { name: 'Exclusive Gorod Silk Festive Saree', qty: 1, price: 5600, sku: 'NF-SAR-002' }
-      ],
-      total: 5600,
-      status: 'Delivered',
-      stepIndex: 4,
-      courier: 'DHL Express',
-      trackingNumber: 'DHL-3971290',
-      date: '2026-08-15'
-    }
-  ];
+  public orders: ShopOrder[] = [];
 
   // Addresses
   public addresses: AddressItem[] = [
@@ -131,16 +94,26 @@ export class CustomerPortal implements OnInit {
   constructor(
     private readonly route: ActivatedRoute,
     private readonly cd: ChangeDetectorRef,
+    private readonly authState: AuthStateService,
+    private readonly orderService: OrderService,
   ) {}
 
   /**
-   * Opens the tab that belongs to the current route.
+   * Opens the tab that belongs to the current route and loads the customer's orders.
    */
   public ngOnInit(): void {
     this.route.data.subscribe((data: Data): void => {
       this.switchTab(PAGE_TABS[data['page']] ?? 'orders');
       this.cd.markForCheck();
     });
+
+    const loginId: string | undefined = this.authState.get()?.login_id;
+    if (loginId) {
+      this.orderService.getOrders(loginId).subscribe((orders: ShopOrder[]): void => {
+        this.orders = orders;
+        this.cd.detectChanges();
+      });
+    }
   }
 
   /**

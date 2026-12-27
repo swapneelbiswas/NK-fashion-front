@@ -1313,10 +1313,42 @@ button {
       }
     }
 
+    .summary-amount {
+      display: block;
+      text-align: right;
+    }
+
     .tax-shipping-note {
       font-size: 0.75rem;
       color: #777777;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .checkout-error {
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      color: var(--color-error);
+    }
+
+    .checkout-form label {
+      display: block;
+      margin-bottom: 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: $text-dark;
+
+      input,
+      textarea {
+        display: block;
+        width: 100%;
+        margin-top: 0.25rem;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid #cccccc;
+        background-color: #ffffff;
+        font: inherit;
+        font-weight: 400;
+        resize: none;
+      }
     }
 
     .checkout-action-btn {

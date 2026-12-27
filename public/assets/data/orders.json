@@ -1,0 +1,48 @@
+[
+  {
+    "id": "1",
+    "orderNumber": "NF-2026-8809",
+    "loginId": "customer",
+    "items": [
+      {
+        "name": "NK Exclusive Signature Hakoba Saree",
+        "qty": 1,
+        "price": 3850,
+        "sku": "NF-SAR-001"
+      },
+      {
+        "name": "Single Jersey Knitted Cotton Polo",
+        "qty": 1,
+        "price": 1250,
+        "sku": "NF-POLO-72591"
+      }
+    ],
+    "total": 5100,
+    "currency": "₹",
+    "status": "Dispatched",
+    "stepIndex": 3,
+    "courier": "Blue Dart Express",
+    "trackingNumber": "BLUEDART-8829101",
+    "date": "2026-08-28"
+  },
+  {
+    "id": "2",
+    "orderNumber": "NF-2026-8711",
+    "loginId": "customer",
+    "items": [
+      {
+        "name": "Exclusive Gorod Silk Festive Saree",
+        "qty": 1,
+        "price": 5600,
+        "sku": "NF-SAR-002"
+      }
+    ],
+    "total": 5600,
+    "currency": "₹",
+    "status": "Delivered",
+    "stepIndex": 4,
+    "courier": "DHL Express",
+    "trackingNumber": "DHL-3971290",
+    "date": "2026-08-15"
+  }
+]
