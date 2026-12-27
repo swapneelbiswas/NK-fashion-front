@@ -532,7 +532,18 @@ $font-sans: var(--font-family-base);
     }
   }
 
+  .payment-problem {
+    margin: 0.75rem 0 0;
+    color: var(--color-error);
+    font-weight: 500;
+  }
+
   .finalize-checkout-btn {
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     width: 100%;
     background-color: var(--color-primary);
     color: var(--color-text-inverse);

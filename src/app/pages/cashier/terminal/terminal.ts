@@ -449,6 +449,7 @@ export class PosTerminal implements OnInit {
       if (match.quantity <= 0) {
         this.removeCartItem(productId);
       }
+      this.applyItemDiscount(productId, match.discount);
     }
     this.cashTendered = this.getSubtotal();
   }
@@ -461,7 +462,8 @@ export class PosTerminal implements OnInit {
   public applyItemDiscount(productId: string, discount: number): void {
     const match: RegisterItem | undefined = this.cartItems.find((item: RegisterItem): boolean => item.product.id === productId);
     if (match) {
-      match.discount = Math.max(0, discount);
+      const lineTotal: number = match.product.price * match.quantity;
+      match.discount = Math.min(Math.max(0, discount || 0), lineTotal);
     }
     this.cashTendered = this.getSubtotal();
   }
@@ -495,6 +497,24 @@ export class PosTerminal implements OnInit {
   public getTaxAmount(): number {
     const subtotal: number = this.getSubtotal();
     return Math.round((subtotal * 12) / 112);
+  }
+
+  /**
+   * Explains why the entered payment can't complete the sale.
+   * @returns The reason, or `null` if the payment covers the total.
+   */
+  public get paymentProblem(): string | null {
+    const total: number = this.getSubtotal();
+    if (this.paymentMethod === 'Cash' && (this.cashTendered || 0) < total) {
+      return `₹${(total - (this.cashTendered || 0)).toLocaleString()} still to pay.`;
+    }
+    if (this.paymentMethod === 'Split') {
+      const cash: number = this.cashSplitPaid || 0;
+      if (cash < 0 || cash > total) {
+        return `The cash part must be between ₹0 and ₹${total.toLocaleString()}.`;
+      }
+    }
+    return null;
   }
 
   /**
@@ -545,7 +565,7 @@ export class PosTerminal implements OnInit {
    */
   public processCheckout(): void {
     const total: number = this.getSubtotal();
-    if (total <= 0) return;
+    if (total <= 0 || this.paymentProblem) return;
 
     for (const item of this.cartItems) {
       if (item.product.jewelleryItemId) {

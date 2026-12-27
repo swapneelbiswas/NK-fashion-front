@@ -61,4 +61,29 @@ describe('PosTerminal', () => {
     expect(pos.cartItems[0].product).toBe(SAREE);
     expect(pos.parkedOrders.map((order) => order.items[0].product)).toEqual([RING]);
   });
+
+  it('completes a sale only when the payment covers the total', () => {
+    pos.addProductToCart(SAREE);
+    pos.cashTendered = 1;
+    pos.processCheckout();
+    expect(pos.checkoutComplete).toBeFalse();
+
+    pos.paymentMethod = 'Split';
+    pos.cashSplitPaid = 1001;
+    pos.processCheckout();
+    expect(pos.checkoutComplete).toBeFalse();
+
+    pos.cashSplitPaid = 400;
+    pos.processCheckout();
+    expect(pos.checkoutComplete).toBeTrue();
+  });
+
+  it('limits a discount to the price of the line', () => {
+    pos.addProductToCart(SAREE);
+    pos.updateQuantity(SAREE.id, 1);
+    pos.applyItemDiscount(SAREE.id, 5000);
+    expect(pos.cartItems[0].discount).toBe(2000);
+    pos.updateQuantity(SAREE.id, -1);
+    expect(pos.cartItems[0].discount).toBe(1000);
+  });
 });
