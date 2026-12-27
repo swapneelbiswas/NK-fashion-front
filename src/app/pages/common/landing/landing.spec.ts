@@ -21,4 +21,16 @@ describe('Landing cart', () => {
     shop.addToCart({ id: '2', price: 100 } as ShopProduct);
     expect(shop.getCartItemCount()).toBe(1);
   });
+
+  it('adds a one-of-a-kind piece only once', () => {
+    const shop: Landing = createShop();
+    const ring: ShopProduct = { id: 'JEWEL-1', price: 100, isUnique: true } as ShopProduct;
+    shop.addToCart(ring);
+    shop.addToCart(ring);
+    shop.updateQuantity('JEWEL-1', 1);
+    expect(shop.getCartItemCount()).toBe(1);
+
+    shop.updateQuantity('JEWEL-1', -1);
+    expect(shop.getCartItemCount()).toBe(0);
+  });
 });

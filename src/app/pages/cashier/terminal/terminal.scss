@@ -288,6 +288,11 @@ $font-sans: var(--font-family-base);
     border-radius: var(--radius-sm);
 
     .qty-btn {
+      &:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
       background: none;
       border: none;
       width: 26px;

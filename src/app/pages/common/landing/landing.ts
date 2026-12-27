@@ -37,6 +37,8 @@ interface Product {
   productType?: ProductType;
   categoryIds?: number[];
   isFeatured?: boolean;
+  /** A single tracked piece: at most one can be bought. */
+  isUnique?: boolean;
   variants?: ProductVariantResponse[];
 }
 
@@ -619,7 +621,7 @@ export class Landing implements OnInit, OnDestroy {
       (item: CartItem): boolean => item.product.id === product.id,
     );
     if (existing) {
-      existing.quantity += 1;
+      if (!product.isUnique) existing.quantity += 1;
     } else {
       this.cartItems.push({ product, quantity: 1 });
     }
@@ -646,6 +648,7 @@ export class Landing implements OnInit, OnDestroy {
       secondaryImage: this.jewelleryImage(item.id),
       description: `Gross ${item.grossWeightGrams}g / Net ${item.netMetalWeightGrams}g`,
       productType: ProductType.Jewellery,
+      isUnique: true,
     };
     this.addToCart(product);
   }
@@ -671,7 +674,7 @@ export class Landing implements OnInit, OnDestroy {
     const item: CartItem | undefined = this.cartItems.find(
       (i: CartItem): boolean => i.product.id === productId,
     );
-    if (item) {
+    if (item && !(change > 0 && item.product.isUnique)) {
       item.quantity += change;
       if (item.quantity <= 0) {
         this.removeFromCart(productId);

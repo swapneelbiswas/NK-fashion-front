@@ -585,6 +585,7 @@
               <span class="qty-value">{{ item.quantity }}</span>
               <button
                 class="qty-btn"
+                [disabled]="item.product.isUnique"
                 (click)="updateQuantity(item.product.id, 1)"
                 aria-label="Increase Qty"
               >
