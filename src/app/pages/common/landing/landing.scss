@@ -1,11 +1,11 @@
-// NK Fashions storefront: centred seal, spaced capitals, green bars, maroon buttons.
+// NK Fashions storefront: centred seal, spaced capitals, green bars, terracotta buttons.
 
 $green: var(--color-primary);
-$maroon: var(--color-secondary);
+$maroon: var(--color-secondary); // The call-to-action colour, now terracotta
 $gold: var(--color-accent);
 $cream: var(--color-text-cream);
 $ink: var(--color-text-primary);
-$line: #e8e8e1;
+$line: var(--color-border-light);
 $font-serif: var(--font-family-header);
 $font-sans: var(--font-family-base);
 // Aliases used by the modal and cart sections below.
@@ -463,6 +463,8 @@ button {
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    padding-inline: 1rem;
+    text-align: center;
     color: $cream;
 
     span {
@@ -471,7 +473,7 @@ button {
 
     h2 {
       color: $cream;
-      font-size: clamp(1.7rem, 4.5vw, 3.6rem);
+      font-size: clamp(1.35rem, 4.5vw, 3.6rem);
       text-transform: uppercase;
     }
   }
@@ -757,7 +759,7 @@ button {
 
 .testimonials {
   padding: 4rem $gutter;
-  background: #f9f9f9;
+  background: var(--color-bg-subtle);
   scroll-margin-top: 140px;
 
   &__grid {
@@ -956,7 +958,7 @@ button {
       height: 48px;
       border-radius: 50%;
       background: var(--color-primary-subtle, rgba(27, 54, 60, 0.08));
-      color: var(--color-primary, #155119);
+      color: var(--color-primary, #2f5d50);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -964,7 +966,7 @@ button {
 
       i {
         font-size: 1.6rem;
-        color: var(--color-primary, #155119);
+        color: var(--color-primary, #2f5d50);
       }
     }
 
@@ -972,7 +974,7 @@ button {
       font-family: $font-serif;
       font-size: 1.35rem;
       font-weight: 600;
-      color: var(--color-primary, #155119);
+      color: var(--color-primary, #2f5d50);
       margin-bottom: 1rem;
     }
 
@@ -1018,7 +1020,7 @@ button {
         h4 {
           font-size: 0.95rem;
           font-weight: 600;
-          color: var(--color-primary, #155119);
+          color: var(--color-primary, #2f5d50);
           margin-bottom: 0.2rem;
         }
 
@@ -1037,7 +1039,7 @@ button {
 
     .modal-action-btn {
       width: 100%;
-      background: var(--color-primary, #155119);
+      background: var(--color-primary, #2f5d50);
       color: #ffffff;
       border: none;
       padding: 0.85rem;
@@ -1049,7 +1051,7 @@ button {
       transition: background 0.2s;
 
       &:hover {
-        background: var(--color-accent, #d9a93a);
+        background: var(--color-accent, #e0a526);
         color: #111827;
       }
     }
@@ -1171,7 +1173,7 @@ button {
 
       &:hover {
         background-color: $gold;
-        color: $maroon;
+        color: $ink;
       }
     }
   }

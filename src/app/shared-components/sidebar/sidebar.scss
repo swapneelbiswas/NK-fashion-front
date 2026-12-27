@@ -167,7 +167,10 @@
   align-self: flex-start;
   margin-top: 0.5rem;
   padding: 0.3rem 0;
-  color: var(--color-accent);
+  color: var(--color-text-cream);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 0.25rem;
   font-size: 0.85rem;
   cursor: pointer;
 
