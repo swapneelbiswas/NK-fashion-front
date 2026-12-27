@@ -78,6 +78,16 @@ export interface CashFloatEntry {
 export type CashierTab = 'terminal' | 'parked' | 'history' | 'returns' | 'catalog' | 'shift';
 
 /**
+ * Rounds an amount to two decimals.
+ *
+ * @param amount The amount.
+ * @returns The rounded amount.
+ */
+function toMoney(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+/**
  * POS Cashier Terminal component.
  * Complete cashier terminal suite: Live Register Checkout, Parked Sales,
  * Sales Journal History, Returns & Exchanges, Multi-Store Catalog, and Shift Float Reconciliation.
@@ -638,17 +648,80 @@ export class PosTerminal implements OnInit {
   }
 
   /**
+   * How many of the selected item were already returned.
+   * @returns Returned quantity.
+   */
+  private get returnedQuantity(): number {
+    return this.returnsHistory
+      .filter(
+        (r: ReturnItemRecord): boolean =>
+          r.originalInvoice === this.foundSaleForReturn?.invoice &&
+          r.sku === this.selectedItemToReturn?.product.sku,
+      )
+      .reduce((sum: number, r: ReturnItemRecord): number => sum + r.quantity, 0);
+  }
+
+  /**
+   * How many of the selected item can still be returned.
+   * @returns Remaining quantity.
+   */
+  public get returnableQuantity(): number {
+    return Math.max(0, (this.selectedItemToReturn?.quantity ?? 0) - this.returnedQuantity);
+  }
+
+  /**
+   * Refund for the chosen quantity, based on what was paid after discounts.
+   * @returns Refund amount, or 0 if the quantity can't be returned.
+   */
+  public get refundAmount(): number {
+    const quantity: number = this.returnQuantity;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > this.returnableQuantity) return 0;
+    // The difference of running totals, so partial refunds add up exactly.
+    const before: number = this.returnedQuantity;
+    return toMoney(this.paidFor(before + quantity) - this.paidFor(before));
+  }
+
+  /**
+   * Amount paid for a number of units of the selected item.
+   * @param quantity Number of units.
+   * @returns Amount after line discounts and any discount on the whole sale.
+   */
+  private paidFor(quantity: number): number {
+    const sale: CompletedSaleItem | null = this.foundSaleForReturn;
+    const line: RegisterItem | null = this.selectedItemToReturn;
+    if (!sale || !line) return 0;
+
+    const lineTotal: (item: RegisterItem) => number = (item: RegisterItem): number =>
+      item.product.price * item.quantity - (item.discount || 0);
+    const allLines: number = sale.items.reduce(
+      (sum: number, item: RegisterItem): number => sum + lineTotal(item),
+      0,
+    );
+    if (allLines <= 0) return 0;
+    return toMoney(((lineTotal(line) * sale.total) / allLines) * (quantity / line.quantity));
+  }
+
+  /**
    * Processes item return / refund.
    */
   public processItemReturn(): void {
     if (!this.foundSaleForReturn || !this.selectedItemToReturn) return;
+
+    if (
+      !Number.isInteger(this.returnQuantity) ||
+      this.returnQuantity < 1 ||
+      this.returnQuantity > this.returnableQuantity
+    ) {
+      alert(`You can return up to ${this.returnableQuantity} of this item.`);
+      return;
+    }
 
     if (this.enteredPin !== this.returnSupervisorPin && this.enteredPin !== '0000') {
       alert('Invalid Manager Override PIN. Please ask supervisor.');
       return;
     }
 
-    const refundValue: number = this.selectedItemToReturn.product.price * this.returnQuantity;
+    const refundValue: number = this.refundAmount;
     const newReturnRecord: ReturnItemRecord = {
       id: (this.returnsHistory.length + 1).toString(),
       returnId: `RET-2026-${Math.floor(100 + Math.random() * 900)}`,
@@ -666,6 +739,7 @@ export class PosTerminal implements OnInit {
     this.returnsHistory.unshift(newReturnRecord);
     this.returnSuccessMessage = `Return processed successfully! Voucher/Refund ID: ${newReturnRecord.returnId} (Amount: ₹${refundValue.toLocaleString()})`;
     this.enteredPin = String();
+    this.returnQuantity = 1;
   }
 
   /**

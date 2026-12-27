@@ -1176,6 +1176,11 @@ $font-sans: var(--font-family-base);
     }
 
     .btn-confirm-return {
+      &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
       background: #b91c1c;
       color: #fff;
       border: none;

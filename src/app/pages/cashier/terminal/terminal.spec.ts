@@ -86,4 +86,46 @@ describe('PosTerminal', () => {
     pos.updateQuantity(SAREE.id, -1);
     expect(pos.cartItems[0].discount).toBe(1000);
   });
+
+  /**
+   * Sells three sarees with a ₹1,000 discount and finds the sale for a return.
+   */
+  function sellThreeDiscounted(): void {
+    pos.addProductToCart(SAREE);
+    pos.updateQuantity(SAREE.id, 2);
+    pos.applyItemDiscount(SAREE.id, 1000);
+    pos.processCheckout();
+    pos.returnSearchInvoice = pos.salesHistory[0].invoice;
+    pos.closeReceipt();
+    pos.searchInvoiceForReturn();
+  }
+
+  /**
+   * Returns a number of units of the selected item.
+   *
+   * @param quantity Units to return.
+   */
+  function returnItems(quantity: number): void {
+    pos.returnQuantity = quantity;
+    pos.enteredPin = pos.returnSupervisorPin;
+    pos.processItemReturn();
+  }
+
+  it('refunds what was paid, and never more', () => {
+    const before: number = pos.returnsHistory.length;
+    sellThreeDiscounted();
+
+    returnItems(4);
+    returnItems(0);
+    returnItems(1.5);
+    expect(pos.returnsHistory.length).toBe(before);
+
+    returnItems(1);
+    returnItems(2);
+    returnItems(1);
+    const refunds: number[] = pos.returnsHistory
+      .slice(0, pos.returnsHistory.length - before)
+      .map((record) => record.refundAmount);
+    expect(refunds).toEqual([1333.33, 666.67]);
+  });
 });
