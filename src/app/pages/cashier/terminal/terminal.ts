@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { catchError, forkJoin, Observable, of } from 'rxjs';
+import { catchError, defaultIfEmpty, forkJoin, map, Observable, of } from 'rxjs';
 import {
   JewelleryItemResponse,
   JewelleryItemStatus,
@@ -124,6 +124,9 @@ export class PosTerminal implements OnInit {
   public selectedCustomer = 'Walk-in Customer';
   public couponCode = String();
   public checkoutComplete = false;
+  /** True while jewellery pieces are being marked as sold. */
+  public savingSale = false;
+  public saleError: string | null = null;
   public completedInvoice = String();
 
   // Multi-tender Payment Config
@@ -409,6 +412,10 @@ export class PosTerminal implements OnInit {
 
     this.jewelleryService.getJewelleryItemByBarcode(rawCode).subscribe({
       next: (ji: JewelleryItemResponse): void => {
+        if (ji.status !== 'InStock') {
+          alert(`"${ji.productName}" can't be sold. Its status is ${ji.status}.`);
+          return;
+        }
         const mapped: PosProduct = this.mapJewelleryItemToPosProduct(ji);
         this.productsCatalog = [mapped, ...this.productsCatalog];
         this.addProductToCart(mapped);
@@ -584,23 +591,86 @@ export class PosTerminal implements OnInit {
   }
 
   /**
-   * Processes the checkout transaction and marks sold jewellery items via PATCH /api/jewellery-items/{id}/status.
+   * Completes the sale. Jewellery pieces are first marked as sold through
+   * PATCH /api/jewellery-items/{id}/status; if that fails, nothing is sold.
    */
   public processCheckout(): void {
-    const total: number = this.getSubtotal();
-    if (total <= 0 || this.paymentProblem) return;
+    if (this.savingSale || this.getSubtotal() <= 0 || this.paymentProblem) return;
+    this.saleError = null;
 
-    for (const item of this.cartItems) {
-      if (item.product.jewelleryItemId) {
-        this.jewelleryService
-          .updateJewelleryItemStatus(item.product.jewelleryItemId, {
-            status: JewelleryItemStatus.Sold,
-          })
-          .pipe(catchError(() => of(null)))
-          .subscribe();
-      }
+    const pieces: PosProduct[] = this.cartItems
+      .map((item: RegisterItem): PosProduct => item.product)
+      .filter((product: PosProduct): boolean => !!product.jewelleryItemId);
+    if (pieces.length === 0) {
+      this.completeSale();
+      return;
     }
 
+    this.savingSale = true;
+    this.setPiecesStatus(pieces, JewelleryItemStatus.Sold).subscribe((failed: PosProduct[]): void => {
+      if (failed.length > 0) {
+        this.undoSoldPieces(pieces, failed);
+        return;
+      }
+      this.savingSale = false;
+      this.productsCatalog = this.productsCatalog.filter(
+        (product: PosProduct): boolean => !pieces.some((p: PosProduct): boolean => p.id === product.id),
+      );
+      this.completeSale();
+      this.cd.detectChanges();
+    });
+  }
+
+  /**
+   * Puts the pieces that were marked as sold back in stock after a failed sale.
+   * @param pieces All pieces in the sale.
+   * @param failed Pieces that could not be marked as sold.
+   */
+  private undoSoldPieces(pieces: PosProduct[], failed: PosProduct[]): void {
+    const sold: PosProduct[] = pieces.filter((p: PosProduct): boolean => !failed.includes(p));
+    this.setPiecesStatus(sold, JewelleryItemStatus.InStock).subscribe((stuck: PosProduct[]): void => {
+      const names: (list: PosProduct[]) => string = (list: PosProduct[]): string =>
+        list.map((p: PosProduct): string => `${p.name} [${p.sku}]`).join(', ');
+      this.saleError = `Sale not completed: could not mark ${names(failed)} as sold. Try again, or check the item's status.`;
+      if (stuck.length > 0) {
+        this.saleError += ` ${names(stuck)} is still marked as sold and must be put back in stock.`;
+      }
+      this.savingSale = false;
+      this.cd.detectChanges();
+    });
+  }
+
+  /**
+   * Changes the status of several jewellery pieces.
+   * @param pieces The pieces.
+   * @param status New status.
+   * @returns Observable emitting the pieces that could not be changed.
+   */
+  private setPiecesStatus(
+    pieces: PosProduct[],
+    status: JewelleryItemStatus,
+  ): Observable<PosProduct[]> {
+    return forkJoin(
+      pieces.map(
+        (piece: PosProduct): Observable<PosProduct | null> =>
+          this.jewelleryService.updateJewelleryItemStatus(piece.jewelleryItemId!, { status }).pipe(
+            map((): null => null),
+            catchError((): Observable<PosProduct> => of(piece)),
+          ),
+      ),
+    ).pipe(
+      defaultIfEmpty([]),
+      map((results: Array<PosProduct | null>): PosProduct[] =>
+        results.filter((piece: PosProduct | null): piece is PosProduct => piece !== null),
+      ),
+    );
+  }
+
+  /**
+   * Records the sale and shows its receipt.
+   */
+  private completeSale(): void {
+    const total: number = this.getSubtotal();
     this.completedInvoice = `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     const saleRecord: CompletedSaleItem = {
       id: (this.salesHistory.length + 1).toString(),
@@ -807,6 +877,7 @@ export class PosTerminal implements OnInit {
    */
   public nextTransaction(): void {
     this.cartItems = [];
+    this.saleError = null;
     this.couponCode = String();
     this.selectedCustomer = 'Walk-in Customer';
     this.paymentMethod = 'Cash';

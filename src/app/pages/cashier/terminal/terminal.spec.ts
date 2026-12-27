@@ -1,5 +1,7 @@
 import { ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { JewelleryItemResponse, JewelleryItemStatus } from '@models/nk-fashion.model';
 import { PosProduct, PosTerminal } from '@pages/cashier/terminal/terminal';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { ProductService } from '@services/product/product.service';
@@ -150,5 +152,44 @@ describe('PosTerminal', () => {
     expect(pos.totalCashInDrawer).toBe(opening + 500);
     returnItems(1);
     expect(pos.totalCashInDrawer).toBe(opening);
+  });
+
+  it('completes a jewellery sale after the piece is marked as sold', () => {
+    jewellery.updateJewelleryItemStatus.and.returnValue(of({} as JewelleryItemResponse));
+    pos.productsCatalog = [SAREE, RING];
+    pos.addProductToCart(RING);
+    pos.processCheckout();
+    expect(pos.checkoutComplete).toBeTrue();
+    expect(pos.productsCatalog).toEqual([SAREE]);
+  });
+
+  it('sells nothing if a piece cannot be marked as sold', () => {
+    const chain: PosProduct = { ...RING, id: 'JWL-8', sku: 'CHAIN-8', jewelleryItemId: 8 };
+    jewellery.updateJewelleryItemStatus.and.callFake((id: number) =>
+      id === 8 ? throwError(() => new Error('offline')) : of({} as JewelleryItemResponse),
+    );
+    const sales: number = pos.salesHistory.length;
+    pos.addProductToCart(RING);
+    pos.addProductToCart(chain);
+    pos.processCheckout();
+
+    expect(pos.checkoutComplete).toBeFalse();
+    expect(pos.salesHistory.length).toBe(sales);
+    expect(pos.cartItems.length).toBe(2);
+    expect(pos.savingSale).toBeFalse();
+    expect(pos.saleError).toContain('CHAIN-8');
+    expect(jewellery.updateJewelleryItemStatus.calls.mostRecent().args).toEqual([
+      7,
+      { status: JewelleryItemStatus.InStock },
+    ]);
+  });
+
+  it('refuses a scanned piece that is not in stock', () => {
+    jewellery.getJewelleryItemByBarcode.and.returnValue(
+      of({ id: 9, barcode: 'X9', status: 'Sold' } as JewelleryItemResponse),
+    );
+    pos.barcodeInput = 'X9';
+    pos.scanBarcode();
+    expect(pos.cartItems.length).toBe(0);
   });
 });
