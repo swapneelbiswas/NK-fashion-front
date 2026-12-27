@@ -11,6 +11,7 @@ import {
 } from '@models/nk-fashion.model';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { ProductService } from '@services/product/product.service';
+import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
 
 export type ManagerTab = 'stock' | 'transfers' | 'logs' | 'reconciliation';
@@ -70,7 +71,7 @@ const PAGE_TABS: Record<string, ManagerTab> = {
 @Component({
   selector: 'app-manager-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, PortalHeader, Sidebar],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
 })

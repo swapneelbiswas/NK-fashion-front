@@ -7,68 +7,70 @@
       <img [src]="loginImage" [alt]="labels.LOGIN_IMAGE_ALT" />
     </div>
 
-    <!-- Title -->
-    <h1 class="login-title">{{ loginTitle }}</h1>
-    <p class="login-subtitle">{{ loginSubtitle }}</p>
+    <div class="login-panel">
+      <img class="login-seal" src="/favicon.svg" alt="NK Fashions" width="72" height="72" />
+      <h1 class="login-title">{{ loginTitle }}</h1>
+      <p class="login-subtitle">{{ loginSubtitle }}</p>
 
-    <form
-      [formGroup]="loginForm"
-      (ngSubmit)="onLogin()"
-      class="login-form"
-    >
-      <div class="form-fields">
-        <div class="form-group">
-          <div class="input-wrapper">
-            <img src="/assets/icons/user.png" [alt]="labels.USER_ID" />
-            <input
-              type="text"
-              formControlName="userId"
-              [maxlength]="LIMITS.DEFAULT_TEXT_MAX"
-              [placeholder]="labels.USER_ID"
-              appHalfWidth
-            />
+      <form
+        [formGroup]="loginForm"
+        (ngSubmit)="onLogin()"
+        class="login-form"
+      >
+        <div class="form-fields">
+          <div class="form-group">
+            <div class="input-wrapper">
+              <img src="/assets/icons/user.png" [alt]="labels.USER_ID" />
+              <input
+                type="text"
+                formControlName="userId"
+                [maxlength]="LIMITS.DEFAULT_TEXT_MAX"
+                [placeholder]="labels.USER_ID"
+                appHalfWidth
+              />
+            </div>
+
+            @if (loginForm.controls['userId'].touched &&
+            loginForm.controls['userId'].invalid) {
+            <p class="error-text">{{ labels.ENTER_USER_ID }}</p>
+            }
           </div>
 
-          @if (loginForm.controls['userId'].touched &&
-          loginForm.controls['userId'].invalid) {
-          <p class="error-text">{{ labels.ENTER_USER_ID }}</p>
-          }
-        </div>
+          <div class="form-group form-group--no-label">
+            <div class="input-wrapper password-wrapper">
+              <img src="/assets/icons/lock.png" [alt]="labels.PASSWORD" />
 
-        <div class="form-group form-group--no-label">
-          <div class="input-wrapper password-wrapper">
-            <img src="/assets/icons/lock.png" [alt]="labels.PASSWORD" />
+              <input
+                [type]="passwordVisible ? 'text' : 'password'"
+                formControlName="password"
+                [placeholder]="labels.PASSWORD"
+                [maxlength]="LIMITS.DEFAULT_TEXT_MAX"
+                appHalfWidth
+              />
 
-            <input
-              [type]="passwordVisible ? 'text' : 'password'"
-              formControlName="password"
-              [placeholder]="labels.PASSWORD"
-              [maxlength]="LIMITS.DEFAULT_TEXT_MAX"
-              appHalfWidth
-            />
+              <button type="button" (click)="togglePassword()" class="eye-btn">
+                <img src="/assets/icons/eye.png" alt="Toggle" />
+              </button>
+            </div>
 
-            <button type="button" (click)="togglePassword()" class="eye-btn">
-              <img src="/assets/icons/eye.png" alt="Toggle" />
-            </button>
+            @if (loginForm.controls['password'].touched &&
+            loginForm.controls['password'].invalid) {
+            <p class="error-text">{{ labels.ENTER_PASSWORD }}</p>
+            }
           </div>
-
-          @if (loginForm.controls['password'].touched &&
-          loginForm.controls['password'].invalid) {
-          <p class="error-text">{{ labels.ENTER_PASSWORD }}</p>
-          }
         </div>
-      </div>
 
-      <!-- Buttons -->
-      <div class="login-actions">
-        <button type="button" class="btn-custom-blue btn-secondary" (click)="goToLanding()">
-          {{ labels.HOMEPAGE }}
-        </button>
-        <button type="submit" class="btn-custom-blue" [disabled]="loading">
-          {{ labels.LOGIN }}
-        </button>
-      </div>
-    </form>
+        <!-- Buttons -->
+        <div class="login-actions">
+          <button type="button" class="btn-custom-blue btn-secondary" (click)="goToLanding()">
+            {{ labels.HOMEPAGE }}
+          </button>
+          <button type="submit" class="btn-custom-blue" [disabled]="loading">
+            {{ labels.LOGIN }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <app-toaster [message]="toasterMessage" [type]="toasterType"></app-toaster>

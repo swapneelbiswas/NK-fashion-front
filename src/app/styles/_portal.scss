@@ -1,0 +1,154 @@
+// Shared look of the admin, manager, cashier and customer pages.
+// Put `@include portal.shell` at the top of a page's styles and
+// `@include portal.polish` at the end, so that it can adjust the page's own rules.
+
+@mixin shell {
+  .portal-layout {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--color-bg-page);
+  }
+
+  .portal-main {
+    flex: 1;
+    min-width: 0;
+    padding: 1.75rem 2rem 3rem;
+
+    @media (max-width: 767px) {
+      // Leaves room for the bottom navigation bar.
+      padding: 1.25rem 1rem 6rem;
+    }
+  }
+
+  // Same underlined, spaced capitals as the shop's menu.
+  .portal-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border-light);
+
+    @media (max-width: 767px) {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tab-btn {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.8rem 0.7rem;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: none;
+      color: var(--color-text-secondary);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+
+      i {
+        font-size: 1.1rem;
+      }
+
+      &:hover {
+        color: var(--color-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: -2px;
+      }
+
+      &.active {
+        color: var(--color-secondary);
+        border-bottom-color: var(--color-secondary);
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+@mixin polish {
+  .tab-content {
+    padding: 1.5rem;
+
+    .content-header {
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+  }
+
+  .filter-actions-row,
+  .filter-pills {
+    flex-wrap: wrap;
+  }
+
+  .pill-btn {
+    white-space: nowrap;
+  }
+
+  .data-table {
+    th,
+    td {
+      padding: 0.8rem 0.55rem;
+    }
+
+    td {
+      white-space: normal;
+    }
+
+    th {
+      letter-spacing: 0.02em;
+      white-space: normal;
+    }
+
+    .code-badge,
+    .status-indicator {
+      white-space: nowrap;
+    }
+
+    @media (max-width: 1099px) {
+      display: block;
+      overflow-x: auto;
+    }
+  }
+
+  .stat-card small {
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+
+  @media (max-width: 767px) {
+    .tab-content {
+      padding: 1rem;
+    }
+
+    .portal-body .tab-content {
+      .drawer-stats-grid,
+      .reconciliation-grid,
+      .suppliers-grid,
+      .form-row-2,
+      .form-row-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .float-form-row,
+      .api-filter-bar,
+      .return-actions-row,
+      .order-card-header,
+      .order-card-footer {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      .float-form-row > * {
+        flex: 1 1 100%;
+      }
+    }
+  }
+}

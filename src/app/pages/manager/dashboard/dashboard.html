@@ -3,19 +3,9 @@
   <app-sidebar></app-sidebar>
   
   <div class="portal-main">
-    <header class="portal-header">
-      <div class="header-title">
-        <h1>Store Manager Operations Hub</h1>
-        <span class="subtext">{{ storeName }}</span>
-      </div>
-      <div class="admin-profile">
-        <span class="avatar-tag">SM</span>
-        <div class="profile-details">
-          <span class="username">Anik Sen</span>
-          <span class="role">Store Manager</span>
-        </div>
-      </div>
-    </header>
+    <app-portal-header heading="Store Manager" roleLabel="Store Manager">
+      {{ storeName }}
+    </app-portal-header>
     
     <!-- Tab Selectors Bar -->
     <nav class="portal-tabs">

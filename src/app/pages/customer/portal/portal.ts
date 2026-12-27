@@ -5,6 +5,7 @@ import { ActivatedRoute, Data, RouterModule } from '@angular/router';
 import { ShopOrder } from '@models/order.model';
 import { AuthStateService } from '@services/auth/auth-state';
 import { OrderService } from '@services/order/order.service';
+import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
 
 export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty';
@@ -53,7 +54,7 @@ const PAGE_TABS: Record<string, CustomerTab> = {
 @Component({
   selector: 'app-customer-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, PortalHeader, Sidebar],
   templateUrl: './portal.html',
   styleUrls: ['./portal.scss'],
 })
