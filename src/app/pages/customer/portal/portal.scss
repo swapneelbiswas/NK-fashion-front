@@ -189,7 +189,7 @@ $font-sans: var(--font-family-base);
 
     .default-badge {
       background-color: var(--color-accent);
-      color: #ffffff;
+      color: var(--color-text-primary);
       font-size: 0.65rem;
       font-weight: 600;
       padding: 0.2rem 0.5rem;
@@ -367,7 +367,7 @@ $font-sans: var(--font-family-base);
 .admin-modal {
   position: fixed;
   inset: 0;
-  background-color: rgba(21, 81, 25, 0.45);
+  background-color: rgba(47, 93, 80, 0.45);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -746,7 +746,7 @@ $font-sans: var(--font-family-base);
 
 // Loyalty Hero
 .loyalty-hero-card {
-  background: linear-gradient(135deg, #155119, #0e3a12);
+  background: linear-gradient(135deg, #2f5d50, #234a3f);
   color: #fff;
   border-radius: var(--radius-xl);
   padding: 2rem;
