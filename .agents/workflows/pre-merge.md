@@ -53,7 +53,7 @@ npm run build
     - Empty states: `'データがありません'`
 
 13. **Loading & error states** — every API call must handle:
-    - `loading = true` before the call (use `loadingCount` for concurrent calls — see RULES.md)
+    - `loading = true` before the call (use `loadingCount` for concurrent calls — see docs/development/rules.md)
     - `loading = false` (or `loadingCount--`) in both `next` and `error`
     - `cd.detectChanges()` after async operations
     - Error display: popup for minor errors, card for 403/502

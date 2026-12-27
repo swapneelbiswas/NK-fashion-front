@@ -1,6 +1,6 @@
 /**
  * NK Fashion API v1 TypeScript Models & Enums
- * Derived from docs/API DOCS/openapi.json (OpenAPI 3.0.3).
+ * Derived from docs/api/openapi.json (OpenAPI 3.0.3).
  */
 
 /**

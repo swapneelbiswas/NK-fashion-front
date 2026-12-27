@@ -95,7 +95,7 @@ export const MyDomainLabels = {
 5. **Wire up in the component**:
    - Inject via constructor: `private readonly myService: <Domain>Service`
    - Call in `ngOnInit()` or on user interaction
-   - Follow the API call & error pattern from RULES.md
+   - Follow the API call & error pattern from docs/development/rules.md
 
 // turbo
 6. **Run lint**:

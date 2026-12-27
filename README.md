@@ -76,4 +76,4 @@ Group and space out your imports vertically in exactly the following structured 
 6. **Shared Components** (`@shared-components/*`)
 7. **Utilities and Configs** (`@utils/*`, `@env/*`)
 
-> **Developer Note:** For detailed architectural plans, feature roadmap specifications, and domain entity mappings, consult [planning.md](./planning.md) and [RULES.md](./RULES.md).
+> **Developer Note:** For detailed architectural plans, feature roadmap specifications, and domain entity mappings, consult the [documentation index](./docs/INDEX.md), the [architecture plan](./docs/planning/architecture-plan.md) and the [coding rules](./docs/development/rules.md).
