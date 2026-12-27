@@ -13,7 +13,7 @@ Angular 21 frontend for **NK Fashions**, an ethnic boutique (sarees, kurta sets,
 | `npm run lint` | Run this after every edit to catch rule violations early |
 | `npm run g:page <role>/<name>` | Creates `src/app/pages/<role>/<name>` (wraps `ng g component`) |
 | `npm run g:service <name>` / `g:shared-component <name>` / `g:interceptor <name>` | Use these instead of `ng g` |
-| `npm test` | Karma/Jasmine. There are essentially no specs yet |
+| `npm test` | Karma/Jasmine. The only spec so far covers token auth (`auth.interceptor.spec.ts`) |
 
 ## Stack and hard rules (enforced by ESLint, see `.eslintrc.json`)
 
@@ -40,7 +40,7 @@ pages/
   manager/dashboard   inventory/metrics tabs (API products + variants)
   customer/portal     customer hub (mostly local/mock data)
 services/
-  auth/*              AuthService (SIMULATED login → localStorage 'nk_auth_state'), guards, interceptor
+  auth/*              AuthService (login/refresh; simulated while mock_auth is true), TokenStorageService, guards, interceptor
   acl/acl.service.ts  loads /assets/data/acl.json (fallback ACL inline): per-role allowedPages, permissions, navigation
   product|category|brand|metal|jewellery|health   ← real NK API services
   everything else     legacy hospital app (uses environment.api_url)
@@ -57,8 +57,10 @@ The portal pages switch views with an internal `activeTab`. Several routes point
 - Sections are `/admin`, `/manager`, `/cashier` and `/customer`. Each section root (`''`) shows `Login` through `SectionEntryGuard` with `data.role`. Child routes use `canActivate: [RoleGuard]`, `canActivateChild: [PageGuard]` and `data: { page, role }`.
 - `PageGuard` allows a route only when `data.page` is in the user's `AuthState.allowedPages`, which comes from `acl.json`. **When you add a page, add its key to that role's `allowedPages` and `navigation` in `public/assets/data/acl.json`, and also in `FALLBACK_ACL`.**
 - The old paths `/leader`, `/staff` and `/hospital-staff` redirect to `/manager`, `/cashier` and `/customer`.
-- `ROLE_MAP`: `'0'` admin, `'1'` manager, `'2'` cashier, `'3'` customer. Login is fake: it builds the `AuthState` from the ACL and doesn't call the backend.
-- The `authInterceptor` handles 401 by clearing auth state and showing a session-expired card.
+- `ROLE_MAP`: `'0'` admin, `'1'` manager, `'2'` cashier, `'3'` customer.
+- `environment.mock_auth` picks the login mode. `true` (local and dev builds) simulates login in the browser; `false` (stage and prod) uses `/api/Auth/login` and `/api/Auth/refresh`. The expected API contract is in `docs/features/common/authentication.md`.
+- With real auth, the role comes from the access token's claims. `TokenStorageService` keeps the access token in memory and the refresh token in `localStorage`.
+- The `authInterceptor` adds the access token to API requests. On an expired-token 401 it refreshes once, retries, and otherwise clears the session and sends the user to their role's login page.
 
 ## API
 

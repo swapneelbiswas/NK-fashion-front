@@ -11,6 +11,29 @@ export interface ErrorMessage {
 }
 
 /**
+ * Payload for signing in (POST /api/Auth/login).
+ */
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/**
+ * Payload for renewing an expired access token (POST /api/Auth/refresh).
+ */
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+/**
+ * Token pair returned by both /api/Auth/login and /api/Auth/refresh.
+ */
+export interface AuthTokenResponse {
+  accessToken: string;
+  refreshToken: string;
+}
+
+/**
  * Product classification enum (1 = Clothing, 2 = Jewellery, 3 = Accessories).
  */
 export enum ProductType {
