@@ -544,10 +544,10 @@
       </div>
       
       <div class="receipt-meta">
-        <div><strong>Tax Invoice:</strong> {{ completedInvoice }}</div>
+        <div><strong>Tax Invoice:</strong> {{ receiptToPrint?.invoice }}</div>
         <div><strong>Date:</strong> {{ receiptToPrint?.timestamp || '2026-08-28 17:45' }}</div>
         <div><strong>Register:</strong> POS-01 (Cashier: Suhana Das)</div>
-        <div><strong>Customer:</strong> {{ selectedCustomer }}</div>
+        <div><strong>Customer:</strong> {{ receiptToPrint?.customerName }}</div>
       </div>
       
       <div class="receipt-divider"></div>
@@ -588,14 +588,14 @@
       
       <div class="barcode-simulation">
         <div class="barcode-lines">||| | |||| || |||||| | |||| |||</div>
-        <span class="barcode-text">{{ completedInvoice }}</span>
+        <span class="barcode-text">{{ receiptToPrint?.invoice }}</span>
       </div>
 
       <p class="receipt-thankyou">Exchange within 7 days with original tag and invoice.<br>Thank you for shopping at NK Fashions!</p>
     </div>
     
     <div class="modal-actions">
-      <button type="button" class="btn-save" (click)="nextTransaction()">CLOSE & START NEXT SALE</button>
+      <button type="button" class="btn-save" (click)="closeReceipt()">{{ isReprint ? 'CLOSE' : 'CLOSE & START NEXT SALE' }}</button>
     </div>
   </div>
 </div>
