@@ -73,7 +73,7 @@
                       (click)="addProductToCart(prod)">
                 <span class="btn-name">{{ prod.name }}</span>
                 <span class="btn-sku">{{ prod.sku }}</span>
-                <span class="btn-price">₹{{ prod.price | number }}</span>
+                <span class="btn-price">{{ prod.price | money }}</span>
               </button>
             </div>
           </div>
@@ -99,7 +99,7 @@
             <li class="cart-line">
               <div class="cart-line__name">
                 <strong>{{ item.product.name }}</strong>
-                <span>{{ item.product.sku }} · ₹{{ item.product.price | number }}</span>
+                <span>{{ item.product.sku }} · {{ item.product.price | money }}</span>
               </div>
               <button class="delete-icon-btn" [attr.aria-label]="'Remove ' + item.product.name" (click)="removeCartItem(item.product.id)">
                 <i class="material-icons">close</i>
@@ -111,13 +111,13 @@
                   <button class="qty-btn" aria-label="Increase quantity" [disabled]="!!item.product.jewelleryItemId" (click)="updateQuantity(item.product.id, 1)">+</button>
                 </div>
                 <label class="cart-line__discount">
-                  Discount ₹
+                  Discount $
                   <input class="discount-input" type="number"
                          [(ngModel)]="item.discount"
                          (ngModelChange)="applyItemDiscount(item.product.id, item.discount)"
                          placeholder="0" min="0" [max]="item.product.price * item.quantity" />
                 </label>
-                <strong class="cart-line__total">₹{{ (item.product.price * item.quantity) - item.discount | number }}</strong>
+                <strong class="cart-line__total">{{ (item.product.price * item.quantity) - item.discount | money }}</strong>
               </div>
             </li>
             }
@@ -136,16 +136,16 @@
           @if (cartItems.length > 0) {
           <div class="totals-panel">
             <div class="totals-row">
-              <span>Included GST (12%):</span>
-              <span>₹{{ getTaxAmount() | number }}</span>
+              <span>Included GST ({{ gstPercent }}%):</span>
+              <span>{{ getTaxAmount() | money }}</span>
             </div>
             <div class="totals-row grand">
               <span>Grand Total Payable:</span>
-              <span>₹{{ getSubtotal() | number }}</span>
+              <span>{{ getSubtotal() | money }}</span>
             </div>
             <div class="totals-row change-row" *ngIf="paymentMethod === 'Cash' && getChangeDue() > 0">
               <span class="change-label">Change Return Due:</span>
-              <span class="change-amount">₹{{ getChangeDue() | number }}</span>
+              <span class="change-amount">{{ getChangeDue() | money }}</span>
             </div>
           </div>
 
@@ -170,10 +170,10 @@
             <div class="quick-cash-row" *ngIf="paymentMethod === 'Cash'">
               <span class="quick-label">Tender:</span>
               <button type="button" class="tender-btn" (click)="setQuickTender(getSubtotal())">Exact</button>
-              <button type="button" class="tender-btn" (click)="setQuickTender(1000)">₹1,000</button>
-              <button type="button" class="tender-btn" (click)="setQuickTender(2000)">₹2,000</button>
-              <button type="button" class="tender-btn" (click)="setQuickTender(5000)">₹5,000</button>
-              <input type="number" class="tender-custom-input" [(ngModel)]="cashTendered" placeholder="₹ Amount" />
+              <button type="button" class="tender-btn" (click)="setQuickTender(50)">$50</button>
+              <button type="button" class="tender-btn" (click)="setQuickTender(100)">$100</button>
+              <button type="button" class="tender-btn" (click)="setQuickTender(200)">$200</button>
+              <input type="number" class="tender-custom-input" [(ngModel)]="cashTendered" placeholder="$ Amount" />
             </div>
             
             <!-- Split controls -->
@@ -184,7 +184,7 @@
               </div>
               <div class="split-row">
                 <label>Card / UPI Balance:</label>
-                <strong class="card-balance">₹{{ getSubtotal() - cashSplitPaid | number }}</strong>
+                <strong class="card-balance">{{ getSubtotal() - cashSplitPaid | money }}</strong>
               </div>
             </div>
             
@@ -226,7 +226,7 @@
               <td><strong>{{ order.id }}</strong></td>
               <td>{{ order.customerName }}</td>
               <td>{{ order.items.length }} items</td>
-              <td>₹{{ order.subtotal | number }}</td>
+              <td>{{ order.subtotal | money }}</td>
               <td>{{ order.parkedAt }}</td>
               <td>
                 <button class="btn-resume-parked" (click)="resumeParkedOrder(order)">
@@ -264,7 +264,7 @@
               <td><strong>{{ sale.invoice }}</strong></td>
               <td>{{ sale.customerName }}</td>
               <td>{{ sale.items.length || 1 }} line items</td>
-              <td>₹{{ sale.total | number }}</td>
+              <td>{{ sale.total | money }}</td>
               <td><span class="role-tag">{{ sale.paymentMethod }}</span></td>
               <td>{{ sale.timestamp }}</td>
               <td>
@@ -303,14 +303,14 @@
                 <h3>Invoice Details: {{ foundSaleForReturn.invoice }}</h3>
                 <span class="text-muted">Customer: {{ foundSaleForReturn.customerName }} · Date: {{ foundSaleForReturn.timestamp }}</span>
               </div>
-              <div class="total-tag">Original Total: ₹{{ foundSaleForReturn.total | number }}</div>
+              <div class="total-tag">Original Total: {{ foundSaleForReturn.total | money }}</div>
             </div>
 
             <div class="form-group">
               <label>Select Item to Return / Exchange:</label>
               <select [(ngModel)]="selectedItemToReturn">
                 <option *ngFor="let it of foundSaleForReturn.items" [ngValue]="it">
-                  {{ it.product.name }} ({{ it.product.sku }}) - ₹{{ it.product.price }} [Qty Purchased: {{ it.quantity }}]
+                  {{ it.product.name }} ({{ it.product.sku }}) - {{ it.product.price | money }} [Qty Purchased: {{ it.quantity }}]
                 </option>
               </select>
             </div>
@@ -349,7 +349,7 @@
             <div class="return-actions-row">
               <div class="refund-calc">
                 <span>Calculated Refund Amount:</span>
-                <strong>₹{{ refundAmount | number }}</strong>
+                <strong>{{ refundAmount | money }}</strong>
               </div>
               <button class="btn-confirm-return" [disabled]="returnableQuantity === 0 || savingReturn" (click)="processItemReturn()">
                 <i class="material-icons">verified</i> Process Return & Issue Credit
@@ -385,7 +385,7 @@
                   <td>{{ ret.customerName }}</td>
                   <td>{{ ret.productName }} ({{ ret.sku }})</td>
                   <td>{{ ret.quantity }} pc</td>
-                  <td><strong style="color: #b91c1c;">₹{{ ret.refundAmount | number }}</strong></td>
+                  <td><strong style="color: #b91c1c;">{{ ret.refundAmount | money }}</strong></td>
                   <td><span class="role-tag">{{ ret.refundType }}</span></td>
                   <td>{{ ret.approvedBy || '—' }}</td>
                   <td>{{ ret.timestamp }}</td>
@@ -426,7 +426,7 @@
               <td><span class="code-badge">{{ prod.sku }}</span></td>
               <td><strong>{{ prod.name }}</strong></td>
               <td><span class="category-tag">{{ prod.category }}</span></td>
-              <td>₹{{ prod.price | number }}</td>
+              <td>{{ prod.price | money }}</td>
               <td>
                 <strong [style.color]="prod.stock > 5 ? '#15803d' : '#b91c1c'">
                   {{ prod.stock }} pcs
@@ -456,7 +456,7 @@
         <div class="drawer-stats-grid">
           <div class="stat-card">
             <h4>Shift Opening Float</h4>
-            <div class="stat-val">₹{{ shiftOpeningFloat | number }}</div>
+            <div class="stat-val">{{ shiftOpeningFloat | money }}</div>
             <small>Base drawer float on shift start</small>
             <button type="button" class="btn-primary-action" (click)="startNewShift()">
               <i class="material-icons">restart_alt</i> Close Shift
@@ -464,7 +464,7 @@
           </div>
           <div class="stat-card highlight">
             <h4>Current Cash in Drawer</h4>
-            <div class="stat-val">₹{{ totalCashInDrawer | number }}</div>
+            <div class="stat-val">{{ totalCashInDrawer | money }}</div>
             <small>Float + Cash Sales + Net Float Entries − Cash Refunds</small>
           </div>
         </div>
@@ -476,7 +476,7 @@
               <option value="CASH_IN">Cash In (+ Float Top-up)</option>
               <option value="CASH_OUT">Cash Out (- Petty Expense)</option>
             </select>
-            <input type="number" [(ngModel)]="newFloatAmount" placeholder="Amount in ₹" min="1" />
+            <input type="number" [(ngModel)]="newFloatAmount" placeholder="Amount in $" min="1" />
             <input type="text" [(ngModel)]="newFloatReason" placeholder="Reason (e.g. Paper rolls, Tea expense)" />
             <button class="btn-primary-action" (click)="addFloatEntry()">
               <i class="material-icons">save</i> Record Entry
@@ -491,7 +491,7 @@
               <tr>
                 <th>Time</th>
                 <th>Movement Type</th>
-                <th>Amount (₹)</th>
+                <th>Amount ($)</th>
                 <th>Reason / Description</th>
               </tr>
             </thead>
@@ -505,7 +505,7 @@
                 </td>
                 <td>
                   <strong [style.color]="entry.type === 'CASH_IN' ? '#15803d' : '#b91c1c'">
-                    {{ entry.type === 'CASH_IN' ? '+' : '-' }}₹{{ entry.amount | number }}
+                    {{ entry.type === 'CASH_IN' ? '+' : '-' }}{{ entry.amount | money }}
                   </strong>
                 </td>
                 <td>{{ entry.reason }}</td>
@@ -526,8 +526,8 @@
       <div class="receipt-header">
         <h2>NK FASHIONS</h2>
         <p class="store-subtitle">Luxury Indian Wear & Contemporary Designer Studio</p>
-        <p class="store-address">12A Park Street, Kolkata, WB - 700016</p>
-        <p class="gstin">GSTIN: 19AAACN8390L1ZU</p>
+        <p class="store-address">{{ store.address }}</p>
+        <p class="abn">ABN: {{ store.abn }}</p>
       </div>
       
       <div class="receipt-meta">
@@ -548,7 +548,7 @@
         <div class="receipt-item-row" *ngFor="let item of (receiptToPrint?.items || cartItems)">
           <span class="item-name">{{ item.product.name }} ({{ item.product.sku }})</span>
           <span class="item-qty">x{{ item.quantity }}</span>
-          <span class="item-total">₹{{ (item.product.price * item.quantity) - item.discount | number }}</span>
+          <span class="item-total">{{ (item.product.price * item.quantity) - item.discount | money }}</span>
         </div>
       </div>
       
@@ -557,15 +557,15 @@
       <div class="receipt-totals">
         <div class="receipt-total-row">
           <span>SUBTOTAL:</span>
-          <span>₹{{ receiptToPrint?.total || getSubtotal() | number }}</span>
+          <span>{{ receiptToPrint?.total || getSubtotal() | money }}</span>
         </div>
         <div class="receipt-total-row">
-          <span>INCLUDED GST (12%):</span>
-          <span>₹{{ receiptToPrint?.taxAmount || getTaxAmount() | number }}</span>
+          <span>INCLUDED GST ({{ gstPercent }}%):</span>
+          <span>{{ receiptToPrint?.taxAmount || getTaxAmount() | money }}</span>
         </div>
         <div class="receipt-total-row grand">
           <span>GRAND TOTAL PAID:</span>
-          <span>₹{{ receiptToPrint?.total || getSubtotal() | number }}</span>
+          <span>{{ receiptToPrint?.total || getSubtotal() | money }}</span>
         </div>
         <div class="receipt-total-row">
           <span>TENDER TYPE:</span>

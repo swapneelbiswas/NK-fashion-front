@@ -182,7 +182,7 @@
                 <td><span class="code-badge">{{ v.sku }}</span></td>
                 <td>{{ v.size || '—' }}</td>
                 <td>{{ v.colour || '—' }}</td>
-                <td><strong>{{ v.price | number:'1.2-2' }}</strong></td>
+                <td><strong>{{ v.price | money }}</strong></td>
                 <td>
                   <span class="status-indicator" [class.inactive]="!v.isActive">
                     {{ v.isActive ? 'Active' : 'Inactive' }}
@@ -424,7 +424,7 @@
             <input type="text" [(ngModel)]="currentRateLookupCurrency" maxlength="3" placeholder="AUD" />
             <button type="button" class="btn-approve" (click)="lookupCurrentMetalRate()">Check Active Rate</button>
             <span class="rate-lookup-badge" *ngIf="currentMetalRateResult">
-              Active Rate: <strong>{{ currentMetalRateResult.currencyCode }} {{ currentMetalRateResult.ratePerGram | number:'1.2-2' }}/g</strong>
+              Active Rate: <strong>{{ currentMetalRateResult.ratePerGram | money: currentMetalRateResult.currencyCode }}/g</strong>
               ({{ currentMetalRateResult.rateSource }}{{ currentMetalRateResult.isManualOverride ? ' · Manual Override' : '' }})
             </span>
           </div>
@@ -442,7 +442,7 @@
             <tbody>
               <tr *ngFor="let r of metalRates">
                 <td><strong>{{ r.metalType }} {{ r.metalPurity }}</strong></td>
-                <td><strong>{{ r.currencyCode }} {{ r.ratePerGram | number:'1.2-2' }}</strong></td>
+                <td><strong>{{ r.ratePerGram | money: r.currencyCode }}</strong></td>
                 <td>{{ r.rateSource }} {{ r.isManualOverride ? '(Override)' : '' }}</td>
                 <td>{{ r.effectiveFromUtc | date:'medium' }}</td>
                 <td>{{ r.effectiveToUtc ? (r.effectiveToUtc | date:'medium') : 'Active Now' }}</td>
@@ -542,7 +542,7 @@
             <strong>Barcode Match:</strong> {{ barcodeLookupResult.barcode }} — {{ barcodeLookupResult.productName }}
             ({{ barcodeLookupResult.metalType }} {{ barcodeLookupResult.metalPurity }},
             Net {{ barcodeLookupResult.netMetalWeightGrams }}g) ·
-            <strong>{{ barcodeLookupResult.currencyCode }} {{ barcodeLookupResult.sellingPrice | number:'1.2-2' }}</strong>
+            <strong>{{ barcodeLookupResult.sellingPrice | money: barcodeLookupResult.currencyCode }}</strong>
             [{{ barcodeLookupResult.status }}]
             <button type="button" class="banner-close" (click)="barcodeLookupResult = null">×</button>
           </div>
@@ -564,7 +564,7 @@
                 <td><strong>{{ ji.productName }}</strong></td>
                 <td>{{ ji.metalType }} {{ ji.metalPurity }}</td>
                 <td>{{ ji.grossWeightGrams }}g / {{ ji.netMetalWeightGrams }}g</td>
-                <td><strong>{{ ji.currencyCode }} {{ ji.sellingPrice | number:'1.2-2' }}</strong></td>
+                <td><strong>{{ ji.sellingPrice | money: ji.currencyCode }}</strong></td>
                 <td>
                   <select
                     class="inline-status-select"
@@ -680,7 +680,7 @@
                 <small class="text-muted">({{ po.sku }})</small>
               </td>
               <td>{{ po.quantity }} pcs</td>
-              <td>₹{{ po.totalCost | number }}</td>
+              <td>{{ po.totalCost | money }}</td>
               <td>
                 <span class="transfer-status" [ngClass]="po.status.toLowerCase()">{{ po.status }}</span>
               </td>
@@ -1064,7 +1064,7 @@
           <label>Product Variant *</label>
           <select name="jdVar" [(ngModel)]="jewelleryDetailForm.productVariantId" *ngIf="allVariantsCache.length > 0">
             <option *ngFor="let v of allVariantsCache" [ngValue]="v.id">
-              #{{ v.id }} - {{ v.sku }} ({{ v.price }})
+              #{{ v.id }} - {{ v.sku }} ({{ v.price | money }})
             </option>
           </select>
           <input

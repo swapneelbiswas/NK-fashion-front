@@ -53,7 +53,7 @@
                 <span class="order-date">Placed on {{ order.date }}</span>
               </div>
               <div class="order-header-right">
-                <span class="order-total">{{ order.currency }} {{ order.total | number }}</span>
+                <span class="order-total">{{ order.total | money: order.currency }}</span>
                 <span class="status-indicator" 
                       [class.processing]="order.status === 'Confirmed'"
                       [class.shipped]="order.status === 'Dispatched'"
@@ -154,7 +154,7 @@
             <div class="wishlist-info">
               <span class="category-tag">{{ item.category }}</span>
               <h4>{{ item.name }}</h4>
-              <div class="wishlist-price">₹{{ item.price | number }}</div>
+              <div class="wishlist-price">{{ item.price | money }}</div>
               <button class="btn-move-cart" (click)="moveToCart(item)">
                 <i class="material-icons">shopping_bag</i> Add to Bag
               </button>
@@ -181,7 +181,7 @@
           <div class="loyalty-left">
             <span class="tier-label">{{ loyaltyTier }} Tier Member</span>
             <div class="points-val">{{ loyaltyPoints }} <span>Reward Points</span></div>
-            <p class="points-worth">Redeemable Value: <strong>₹{{ loyaltyPoints }}</strong> on your next purchase</p>
+            <p class="points-worth">Redeemable Value: <strong>{{ loyaltyPoints * pointValue | money }}</strong> on your next purchase</p>
           </div>
           <div class="loyalty-perks">
             <h4>Your Member Privileges:</h4>

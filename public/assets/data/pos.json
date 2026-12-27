@@ -1,14 +1,14 @@
 {
   "records": {
-    "shiftOpeningFloat": 5000,
+    "shiftOpeningFloat": 300,
     "sales": [
       {
         "id": "1",
         "invoice": "INV-2026-0089",
         "customerName": "Siddharth Roy",
-        "total": 5100,
+        "total": 248,
         "paymentMethod": "Card",
-        "taxAmount": 546,
+        "taxAmount": 22.55,
         "cashAmount": 0,
         "timestamp": "2026-08-28 17:30",
         "items": [
@@ -18,7 +18,7 @@
               "name": "NK Exclusive Signature Hakoba Saree",
               "sku": "NF-SAR-001",
               "category": "Saree",
-              "price": 3850,
+              "price": 189,
               "stock": 22,
               "warehouseStock": 45,
               "mumbaiStock": 8
@@ -32,7 +32,7 @@
               "name": "Single Jersey Knitted Cotton Polo - Lavender Ash",
               "sku": "NF-POLO-72591",
               "category": "Polos",
-              "price": 1250,
+              "price": 59,
               "stock": 25,
               "warehouseStock": 60,
               "mumbaiStock": 12
@@ -46,10 +46,10 @@
         "id": "2",
         "invoice": "INV-2026-0088",
         "customerName": "Walk-in Customer",
-        "total": 1250,
+        "total": 59,
         "paymentMethod": "Cash",
-        "taxAmount": 134,
-        "cashAmount": 1250,
+        "taxAmount": 5.36,
+        "cashAmount": 59,
         "timestamp": "2026-08-28 16:45",
         "items": [
           {
@@ -58,7 +58,7 @@
               "name": "Single Jersey Knitted Cotton Polo - Lavender Ash",
               "sku": "NF-POLO-72591",
               "category": "Polos",
-              "price": 1250,
+              "price": 59,
               "stock": 25,
               "warehouseStock": 60,
               "mumbaiStock": 12
@@ -72,9 +72,9 @@
         "id": "3",
         "invoice": "INV-2026-0085",
         "customerName": "Priyal Sen",
-        "total": 5600,
+        "total": 279,
         "paymentMethod": "UPI",
-        "taxAmount": 600,
+        "taxAmount": 25.36,
         "cashAmount": 0,
         "timestamp": "2026-08-28 14:10",
         "items": [
@@ -84,7 +84,7 @@
               "name": "Exclusive Gorod Silk Festive Saree",
               "sku": "NF-SAR-002",
               "category": "Saree",
-              "price": 5600,
+              "price": 279,
               "stock": 8,
               "warehouseStock": 18,
               "mumbaiStock": 2
@@ -104,7 +104,7 @@
         "productName": "Single Jersey Knitted Cotton Polo",
         "sku": "NF-POLO-72591",
         "quantity": 1,
-        "refundAmount": 1250,
+        "refundAmount": 59,
         "cashRefund": 0,
         "reason": "Color Preference",
         "refundType": "Store Credit Voucher",
@@ -115,14 +115,14 @@
       {
         "id": "1",
         "type": "CASH_IN",
-        "amount": 2000,
-        "reason": "Small Change Top-up (₹100/₹200 notes)",
+        "amount": 100,
+        "reason": "Small Change Top-up ($1/$2 coins)",
         "timestamp": "2026-08-28 11:30"
       },
       {
         "id": "2",
         "type": "CASH_OUT",
-        "amount": 350,
+        "amount": 25,
         "reason": "Store Register Thermal Paper Rolls",
         "timestamp": "2026-08-28 14:15"
       }
@@ -136,7 +136,7 @@
       "name": "NK Exclusive Signature Hakoba Saree",
       "sku": "NF-SAR-001",
       "category": "Saree",
-      "price": 3850,
+      "price": 189,
       "stock": 22,
       "warehouseStock": 45,
       "mumbaiStock": 8
@@ -146,7 +146,7 @@
       "name": "2 States - Designer Kurta+Dhoti Set",
       "sku": "NF-MEN-001",
       "category": "Men",
-      "price": 2950,
+      "price": 149,
       "stock": 14,
       "warehouseStock": 32,
       "mumbaiStock": 5
@@ -156,7 +156,7 @@
       "name": "Exclusive Gorod Silk Festive Saree",
       "sku": "NF-SAR-002",
       "category": "Saree",
-      "price": 5600,
+      "price": 279,
       "stock": 8,
       "warehouseStock": 18,
       "mumbaiStock": 2
@@ -166,7 +166,7 @@
       "name": "Lal Sada Matching Couple Set",
       "sku": "NF-COP-001",
       "category": "Couples",
-      "price": 6400,
+      "price": 329,
       "stock": 3,
       "warehouseStock": 15,
       "mumbaiStock": 4
@@ -176,7 +176,7 @@
       "name": "Single Jersey Knitted Cotton Polo - Lavender Ash",
       "sku": "NF-POLO-72591",
       "category": "Polos",
-      "price": 1250,
+      "price": 59,
       "stock": 25,
       "warehouseStock": 60,
       "mumbaiStock": 12
@@ -186,7 +186,7 @@
       "name": "Pure Matka Silk Handloom Saree - Ruby Red",
       "sku": "NF-SAR-003",
       "category": "Saree",
-      "price": 7200,
+      "price": 349,
       "stock": 6,
       "warehouseStock": 14,
       "mumbaiStock": 3
@@ -196,7 +196,7 @@
       "name": "Royal Tussar Silk Jacquard Kurta Pajama",
       "sku": "NF-MEN-002",
       "category": "Men",
-      "price": 4200,
+      "price": 219,
       "stock": 11,
       "warehouseStock": 20,
       "mumbaiStock": 6
@@ -218,8 +218,8 @@
       "makingChargePercentage": 0,
       "makingChargeAmount": 0,
       "stoneCharge": 0,
-      "sellingPrice": 38500,
-      "currencyCode": "INR",
+      "sellingPrice": 1290,
+      "currencyCode": "AUD",
       "rateSource": "Demo",
       "pricedAtUtc": "2026-08-28T00:00:00Z",
       "status": "InStock",
@@ -240,8 +240,8 @@
       "makingChargePercentage": 0,
       "makingChargeAmount": 0,
       "stoneCharge": 0,
-      "sellingPrice": 164000,
-      "currencyCode": "INR",
+      "sellingPrice": 4990,
+      "currencyCode": "AUD",
       "rateSource": "Demo",
       "pricedAtUtc": "2026-08-28T00:00:00Z",
       "status": "InStock",
@@ -262,8 +262,8 @@
       "makingChargePercentage": 0,
       "makingChargeAmount": 0,
       "stoneCharge": 0,
-      "sellingPrice": 4800,
-      "currencyCode": "INR",
+      "sellingPrice": 189,
+      "currencyCode": "AUD",
       "rateSource": "Demo",
       "pricedAtUtc": "2026-08-28T00:00:00Z",
       "status": "InStock",

@@ -33,6 +33,6 @@ Edit [`public/assets/data/users.json`](../../public/assets/data/users.json), rel
 POS records and shop orders are saved in your browser. To delete them, open the browser console (F12) on the app and run:
 
 ```js
-['nk_pos_records', 'nk_orders'].forEach((key) => localStorage.removeItem(key));
+['nk_pos_records_aud', 'nk_orders_aud'].forEach((key) => localStorage.removeItem(key));
 location.reload();
 ```

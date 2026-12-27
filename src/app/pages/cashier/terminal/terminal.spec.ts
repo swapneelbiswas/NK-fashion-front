@@ -120,6 +120,26 @@ describe('PosTerminal', () => {
     expect(pos.checkoutComplete).toBeTrue();
   });
 
+  it('includes 10% GST and keeps whole cents', () => {
+    pos.addProductToCart({ ...SAREE, price: 189.95 });
+    pos.updateQuantity(SAREE.id, 2);
+    expect(pos.getSubtotal()).toBe(569.85);
+    expect(pos.getTaxAmount()).toBe(51.8);
+    pos.cashTendered = 600;
+    expect(pos.getChangeDue()).toBe(30.15);
+    pos.processCheckout();
+    expect(pos.salesHistory[0].taxAmount).toBe(51.8);
+  });
+
+  it('refuses a scanned piece priced in another currency', () => {
+    jewellery.getJewelleryItemByBarcode.and.returnValue(
+      of({ id: 9, barcode: 'X9', status: 'InStock', currencyCode: 'INR' } as JewelleryItemResponse),
+    );
+    pos.barcodeInput = 'X9';
+    pos.scanBarcode();
+    expect(pos.cartItems.length).toBe(0);
+  });
+
   it('limits a discount to the price of the line', () => {
     pos.addProductToCart(SAREE);
     pos.updateQuantity(SAREE.id, 1);
@@ -130,7 +150,7 @@ describe('PosTerminal', () => {
   });
 
   /**
-   * Sells three sarees with a ₹1,000 discount and finds the sale for a return.
+   * Sells three sarees with a $1,000 discount and finds the sale for a return.
    */
   function sellThreeDiscounted(): void {
     pos.addProductToCart(SAREE);

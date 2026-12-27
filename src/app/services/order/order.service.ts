@@ -2,9 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { catchError, map, Observable, of } from 'rxjs';
 import { NewShopOrder, OrderItem, ShopOrder } from '@models/order.model';
+import { toMoney } from '@utils/money';
 
-/** Where new orders are kept in the browser. */
-export const ORDER_STORAGE_KEY: string = 'nk_orders';
+/** Where new orders are kept in the browser. The older `nk_orders` holds rupee amounts. */
+export const ORDER_STORAGE_KEY: string = 'nk_orders_aud';
 
 /**
  * Keeps online orders until the backend has an order API. New orders are saved
@@ -33,9 +34,11 @@ export class OrderService {
           ...order,
           id: orderNumber,
           orderNumber,
-          total: order.items.reduce(
-            (sum: number, item: OrderItem): number => sum + item.price * item.qty,
-            0,
+          total: toMoney(
+            order.items.reduce(
+              (sum: number, item: OrderItem): number => sum + item.price * item.qty,
+              0,
+            ),
           ),
           status: 'Placed',
           stepIndex: 1,

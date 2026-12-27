@@ -52,9 +52,9 @@ describe('Landing checkout', () => {
     const unused: never = null as never;
     const cd: ChangeDetectorRef = { detectChanges: (): void => undefined } as ChangeDetectorRef;
     shop = new Landing(unused, unused, unused, unused, unused, unused, cd, orders, authState);
-    shop.addToCart({ id: '1', sku: 'A', price: 100, currencyCode: 'AUD' } as ShopProduct);
+    shop.addToCart({ id: '1', sku: 'A', price: 100 } as ShopProduct);
     shop.updateQuantity('1', 1);
-    shop.addToCart({ id: '2', sku: 'B', price: 3850 } as ShopProduct);
+    shop.addToCart({ id: '2', sku: 'B', price: 3850, currencyCode: 'INR' } as ShopProduct);
     shop.startCheckout();
   });
 
@@ -72,7 +72,7 @@ describe('Landing checkout', () => {
     shop.placeOrder();
     expect(shop.placedOrders.map((o) => [o.currency, o.total])).toEqual([
       ['AUD', 200],
-      ['Rs.', 3850],
+      ['INR', 3850],
     ]);
     expect(new Set(shop.placedOrders.map((o) => o.orderNumber)).size).toBe(2);
     expect(shop.getCartItemCount()).toBe(0);
