@@ -378,17 +378,25 @@
       @if (product.isFeatured) {
         <span class="product__tag">Featured</span>
       }
-      <button
-        type="button"
-        class="product__add"
-        [attr.aria-label]="'Add ' + product.name + ' to bag'"
-        (click)="addToCart(product)"
-      >
-        <i class="material-icons">add_shopping_cart</i><span>Add</span>
-      </button>
+      @if (product.price > 0) {
+        <button
+          type="button"
+          class="product__add"
+          [attr.aria-label]="'Add ' + product.name + ' to bag'"
+          (click)="addToCart(product)"
+        >
+          <i class="material-icons">add_shopping_cart</i><span>Add</span>
+        </button>
+      }
     </div>
     <h3>{{ product.name }}</h3>
-    <p class="product__price">{{ currencyLabel(product) }} {{ product.price | number }}</p>
+    <p class="product__price">
+      @if (product.price > 0) {
+        {{ currencyLabel(product) }} {{ product.price | number }}
+      } @else {
+        Price on request
+      }
+    </p>
   </article>
 </ng-template>
 

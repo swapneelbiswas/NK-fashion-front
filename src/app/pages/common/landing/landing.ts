@@ -25,6 +25,7 @@ interface Product {
   name: string;
   category: string;
   brand: string;
+  /** 0 when the product has no price yet, so it can't be bought. */
   price: number;
   currencyCode?: string;
   sku: string;
@@ -319,7 +320,8 @@ export class Landing implements OnInit, OnDestroy {
             const variants: ProductVariantResponse[] = variantsList[idx].filter(
               (v: ProductVariantResponse): boolean => v.isActive,
             );
-            const primaryVariant: ProductVariantResponse | undefined = variants[0] ?? variantsList[idx][0];
+            const primaryVariant: ProductVariantResponse | undefined =
+              variants.find((v: ProductVariantResponse): boolean => v.price > 0) ?? variants[0];
             const primaryCategory: string =
               p.categories && p.categories.length > 0
                 ? p.categories[0].name
@@ -612,6 +614,7 @@ export class Landing implements OnInit, OnDestroy {
    * @param product The product catalog item to add.
    */
   public addToCart(product: Product): void {
+    if (!(product.price > 0)) return;
     const existing: CartItem | undefined = this.cartItems.find(
       (item: CartItem): boolean => item.product.id === product.id,
     );
