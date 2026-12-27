@@ -165,6 +165,8 @@ export class PosTerminal implements OnInit {
   ];
 
   public receiptToPrint: CompletedSaleItem | null = null;
+  /** True while showing the receipt of an earlier sale. */
+  public isReprint = false;
 
   // 4. Returns & Exchanges State
   public returnSearchInvoice = 'INV-2026-0089';
@@ -525,13 +527,16 @@ export class PosTerminal implements OnInit {
   }
 
   /**
-   * Resumes a previously parked transaction.
+   * Resumes a previously parked transaction. A sale already in progress is parked first.
    * @param parked Order to resume.
    */
   public resumeParkedOrder(parked: ParkedOrder): void {
+    this.parkedOrders = this.parkedOrders.filter((p: ParkedOrder): boolean => p !== parked);
+    this.parkCurrentCart();
     this.cartItems = [...parked.items];
     this.selectedCustomer = parked.customerName;
-    this.parkedOrders = this.parkedOrders.filter((p: ParkedOrder): boolean => p.id !== parked.id);
+    this.cashTendered = this.getSubtotal();
+    this.cashSplitPaid = Math.floor(this.getSubtotal() / 2);
     this.activeTab = 'terminal';
   }
 
@@ -576,9 +581,21 @@ export class PosTerminal implements OnInit {
    */
   public openReceipt(sale: CompletedSaleItem): void {
     this.receiptToPrint = sale;
-    this.completedInvoice = sale.invoice;
-    this.selectedCustomer = sale.customerName;
+    this.isReprint = true;
     this.checkoutComplete = true;
+  }
+
+  /**
+   * Closes the receipt. Only a sale that was just completed clears the cart.
+   */
+  public closeReceipt(): void {
+    if (this.isReprint) {
+      this.isReprint = false;
+      this.checkoutComplete = false;
+      this.receiptToPrint = null;
+    } else {
+      this.nextTransaction();
+    }
   }
 
   /**

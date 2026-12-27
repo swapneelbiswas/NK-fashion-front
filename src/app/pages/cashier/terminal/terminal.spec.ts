@@ -44,4 +44,21 @@ describe('PosTerminal', () => {
     pos.addProductToCart(RING);
     expect(pos.cartItems.length).toBe(0);
   });
+
+  it('keeps the open sale when an old receipt is reprinted', () => {
+    pos.addProductToCart(SAREE);
+    pos.openReceipt(pos.salesHistory[0]);
+    pos.closeReceipt();
+    expect(pos.checkoutComplete).toBeFalse();
+    expect(pos.cartItems.length).toBe(1);
+  });
+
+  it('parks the open sale when another one is resumed', () => {
+    pos.addProductToCart(SAREE);
+    pos.parkCurrentCart();
+    pos.addProductToCart(RING);
+    pos.resumeParkedOrder(pos.parkedOrders[0]);
+    expect(pos.cartItems[0].product).toBe(SAREE);
+    expect(pos.parkedOrders.map((order) => order.items[0].product)).toEqual([RING]);
+  });
 });
