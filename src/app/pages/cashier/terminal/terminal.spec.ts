@@ -128,4 +128,27 @@ describe('PosTerminal', () => {
       .map((record) => record.refundAmount);
     expect(refunds).toEqual([1333.33, 666.67]);
   });
+
+  it('counts split cash and cash refunds in the drawer', () => {
+    const opening: number = pos.totalCashInDrawer;
+    pos.addProductToCart(SAREE);
+    pos.updateQuantity(SAREE.id, 1);
+    pos.paymentMethod = 'Split';
+    pos.cashSplitPaid = 1500;
+    pos.processCheckout();
+    expect(pos.totalCashInDrawer).toBe(opening + 1500);
+
+    pos.returnSearchInvoice = pos.salesHistory[0].invoice;
+    pos.closeReceipt();
+    pos.searchInvoiceForReturn();
+    returnItems(1);
+    expect(pos.totalCashInDrawer).toBe(opening + 1500); // store credit
+
+    pos.returnsHistory.shift();
+    pos.returnRefundType = 'Original Payment';
+    returnItems(1);
+    expect(pos.totalCashInDrawer).toBe(opening + 500);
+    returnItems(1);
+    expect(pos.totalCashInDrawer).toBe(opening);
+  });
 });
