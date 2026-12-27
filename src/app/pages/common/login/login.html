@@ -108,7 +108,7 @@
       <!-- Buttons -->
       <div class="login-actions">
         @if (!((userType === 'staff' || userType === 'hospital-staff') && showPasswordField)) {
-        <button type="button" class="btn-custom-blue" (click)="goToLanding()">
+        <button type="button" class="btn-custom-blue btn-secondary" (click)="goToLanding()">
           {{ labels.HOMEPAGE }}
         </button>
         }

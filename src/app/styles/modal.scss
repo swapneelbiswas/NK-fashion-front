@@ -3,7 +3,7 @@
      room-list, service, option-list. */
   .modal-shell-overlay {
     @apply fixed inset-0 z-50 flex items-center justify-center px-4 sm:px-6;
-    background: rgba(27, 54, 60, 0.45);
+    background: rgba(21, 81, 25, 0.45);
     backdrop-filter: blur(4px);
   }
 
@@ -92,7 +92,7 @@
   /* Shared "Service Detail" popup */
   .modal-overlay {
     @apply fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 overflow-y-auto;
-    background: rgba(27, 54, 60, 0.45);
+    background: rgba(21, 81, 25, 0.45);
     backdrop-filter: blur(4px);
   }
 
@@ -348,7 +348,7 @@
   /* Shared "Total Quantity Check" modal */
   .tqm-backdrop {
     @apply fixed inset-0 z-50 flex items-center justify-center p-4;
-    background: rgba(27, 54, 60, 0.45);
+    background: rgba(21, 81, 25, 0.45);
     backdrop-filter: blur(4px);
   }
 

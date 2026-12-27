@@ -575,7 +575,7 @@ $font-sans: var(--font-family-base);
 .admin-modal {
   position: fixed;
   inset: 0;
-  background-color: rgba(27, 54, 60, 0.45);
+  background-color: rgba(21, 81, 25, 0.45);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -670,3 +670,7 @@ $font-sans: var(--font-family-base);
   }
 }
 
+// Wide tables scroll inside their card instead of widening the page.
+.table-scroll {
+  overflow-x: auto;
+}

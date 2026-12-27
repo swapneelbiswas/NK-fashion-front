@@ -72,7 +72,7 @@ export class CustomerPortal {
       id: '1',
       orderNumber: 'NF-2026-8809',
       items: [
-        { name: 'Dheu Exclusive Signature Hakoba Saree', qty: 1, price: 3850, sku: 'NF-SAR-001' },
+        { name: 'NK Exclusive Signature Hakoba Saree', qty: 1, price: 3850, sku: 'NF-SAR-001' },
         { name: 'Single Jersey Knitted Cotton Polo', qty: 1, price: 1250, sku: 'NF-POLO-72591' }
       ],
       total: 5100,
@@ -105,8 +105,8 @@ export class CustomerPortal {
 
   // Wishlist
   public wishlistItems: WishlistItem[] = [
-    { id: '1', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 2950, image: '/assets/images/hospital_staff.png', inStock: true },
-    { id: '2', name: 'Lal Sada Bengali Couple Matching Set', sku: 'NF-COP-001', category: 'Couples', price: 6400, image: '/assets/images/staff.png', inStock: true }
+    { id: '1', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 2950, image: '/assets/images/store/kurta-silk.svg', inStock: true },
+    { id: '2', name: 'Lal Sada Bengali Couple Matching Set', sku: 'NF-COP-001', category: 'Couples', price: 6400, image: '/assets/images/store/couple-red.svg', inStock: true }
   ];
 
   // Loyalty Ledger

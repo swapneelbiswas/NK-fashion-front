@@ -182,7 +182,7 @@ export class Login implements OnInit {
       this.loginImage = roleAcl.loginImage;
       this.loginText = roleAcl.name;
     } else {
-      this.loginImage = '/assets/images/head_offices_admin.webp';
+      this.loginImage = '/assets/images/store/hero-saree.svg';
       this.loginText = 'System Admin';
       this.loginTitle = 'LOGIN';
       this.loginSubtitle = 'Enter your credentials to continue';

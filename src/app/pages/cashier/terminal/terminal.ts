@@ -94,7 +94,7 @@ export class PosTerminal implements OnInit {
 
   // Catalog for register & inventory lookup
   public productsCatalog: PosProduct[] = [
-    { id: '1', name: 'Dheu Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 },
+    { id: '1', name: 'NK Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 },
     { id: '2', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 2950, stock: 14, warehouseStock: 32, mumbaiStock: 5 },
     { id: '3', name: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', category: 'Saree', price: 5600, stock: 8, warehouseStock: 18, mumbaiStock: 2 },
     { id: '4', name: 'Lal Sada Matching Couple Set', sku: 'NF-COP-001', category: 'Couples', price: 6400, stock: 3, warehouseStock: 15, mumbaiStock: 4 },
@@ -133,7 +133,7 @@ export class PosTerminal implements OnInit {
       taxAmount: 546,
       timestamp: '2026-08-28 17:30',
       items: [
-        { product: { id: '1', name: 'Dheu Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 }, quantity: 1, discount: 0 },
+        { product: { id: '1', name: 'NK Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 }, quantity: 1, discount: 0 },
         { product: { id: '5', name: 'Single Jersey Knitted Cotton Polo - Lavender Ash', sku: 'NF-POLO-72591', category: 'Polos', price: 1250, stock: 25, warehouseStock: 60, mumbaiStock: 12 }, quantity: 1, discount: 0 }
       ]
     },

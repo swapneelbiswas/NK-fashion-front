@@ -1,517 +1,400 @@
-<!-- Announcement Bar -->
-<div class="announcement-bar">
-  <span class="announcement-bar__text"
-    >✨ Festive Sale: Buy 3 Get 1 Free | Silk Mark Certified | Worldwide
-    Shipping ✨</span
+<!-- Utility bar -->
+<div id="page-top"></div>
+<div class="toolbar">
+  <div class="toolbar__links">
+    <button type="button" (click)="openInfoModal('stores')">Our Stores</button>
+    <button type="button" (click)="openInfoModal('shipping')">Shipping</button>
+    <button type="button" (click)="openInfoModal('returns')">Returns</button>
+    <button type="button" (click)="openInfoModal('silk')">Silk Mark</button>
+    <button type="button" (click)="scrollTo('reviews')">Reviews</button>
+  </div>
+  <span
+    class="health"
+    [class.health--offline]="healthError"
+    [class.health--online]="healthStatus && !healthError"
   >
+    {{ healthLoading ? 'Connecting' : healthError ? 'Offline' : healthStatus?.status }}
+  </span>
 </div>
 
 <!-- Header -->
-<header class="boutique-header">
-  <div class="header-container">
-    <div class="header-logo" routerLink="/">NK FASHIONS</div>
-
-    <nav class="header-nav">
-      <a
-        class="nav-link"
-        [class.active]="selectedCategory === 'All'"
-        (click)="selectCategory('All')"
-        >Shop</a
-      >
-      <a
-        class="nav-link"
-        [class.active]="selectedCategory === 'Saree'"
-        (click)="selectCategory('Saree')"
-        >Sarees</a
-      >
-      <a
-        class="nav-link"
-        [class.active]="selectedCategory === 'Men'"
-        (click)="selectCategory('Men')"
-        >Dhoti-Kurtas</a
-      >
-      <a
-        class="nav-link"
-        [class.active]="selectedCategory === 'Couple'"
-        (click)="selectCategory('Couple')"
-        >Couple Sets</a
-      >
-      <a
-        class="nav-link"
-        [class.active]="selectedCategory === 'Jewelry'"
-        (click)="selectCategory('Jewelry')"
-        >Jewelry</a
-      >
-    </nav>
-
-    <div class="header-actions">
-      <!-- API Health Status Pill -->
-      <div class="health-indicator">
-        <ng-container *ngIf="healthLoading">
-          <span class="health-pill loading">
-            <span class="health-dot"></span>
-            ONLINE
-          </span>
-        </ng-container>
-        <ng-container *ngIf="!healthLoading && !healthError && healthStatus">
-          <span class="health-pill online">
-            <span class="health-dot"></span>
-            {{ healthStatus.status }}
-          </span>
-        </ng-container>
-        <ng-container *ngIf="!healthLoading && healthError">
-          <span class="health-pill offline">
-            <span class="health-dot"></span>
-            Offline
-          </span>
-        </ng-container>
-      </div>
-
-      <!-- Portal Dropdown Trigger -->
-      <div class="action-item portal-trigger-wrapper">
-        <button
-          type="button"
-          class="action-btn"
-          (click)="toggleAccountDropdown()"
-          aria-label="Portal Logins"
-        >
-          <i class="material-icons">account_circle</i>
-          <span class="btn-subtext">Portals</span>
-        </button>
-
-        <div class="portal-dropdown" *ngIf="showAccountDropdown">
-          <div class="portal-dropdown__header">Staff & Client Portals</div>
-          <div class="portal-dropdown__list">
-            <div
-              *ngFor="let role of roles"
-              [routerLink]="role.link"
-              class="portal-dropdown__item"
-            >
-              <span class="portal-item-label">{{ role.label }}</span>
-              <span class="portal-item-desc">{{ role.description }}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Cart Icon Trigger -->
+<header class="site-header">
+  <div class="site-header__row">
+    <div class="site-header__side">
       <button
         type="button"
-        class="action-btn cart-trigger"
-        (click)="toggleCartDrawer()"
-        aria-label="Shopping Cart"
+        class="icon-btn icon-btn--menu"
+        aria-label="Menu"
+        [attr.aria-expanded]="showMobileMenu"
+        (click)="showMobileMenu = !showMobileMenu"
       >
-        <i class="material-icons">shopping_bag</i>
-        <span class="cart-badge" *ngIf="getCartItemCount() > 0"
-          >{{ getCartItemCount() }}</span
+        <i class="material-icons">{{ showMobileMenu ? 'close' : 'menu' }}</i>
+      </button>
+      <button type="button" class="icon-btn" aria-label="Search" (click)="toggleSearch()">
+        <i class="material-icons">search</i>
+      </button>
+    </div>
+
+    <button type="button" class="seal" aria-label="NK Fashions home" (click)="goHome()">
+      <svg viewBox="0 0 130 130" aria-hidden="true">
+        <circle class="seal__scallop" cx="65" cy="65" r="57" />
+        <circle class="seal__disc" cx="65" cy="65" r="57" />
+        <circle class="seal__ring" cx="65" cy="65" r="51" />
+        <text class="seal__nk" x="65" y="69">NK</text>
+        <text class="seal__name" x="66.5" y="85">FASHIONS</text>
+        <path class="seal__ring" d="M36 94H56M74 94H94" />
+        <path class="seal__leaf" d="M65 88q6 6 0 13q-6-7 0-13zM65 24q6 6 0 13q-6-7 0-13z" />
+      </svg>
+    </button>
+
+    <div class="site-header__side site-header__side--end">
+      <div class="account">
+        <button
+          type="button"
+          class="icon-btn"
+          aria-label="Log in"
+          [attr.aria-expanded]="showAccountDropdown"
+          (click)="toggleAccountDropdown()"
         >
+          <i class="material-icons">person_outline</i>
+        </button>
+        @if (showAccountDropdown) {
+          <div class="account__menu">
+            @for (role of roles; track role.link) {
+              <a class="account__item" [routerLink]="role.link">
+                <strong>{{ role.label }}</strong>
+                <span>{{ role.description }}</span>
+              </a>
+            }
+          </div>
+        }
+      </div>
+      <button type="button" class="icon-btn" aria-label="Shopping bag" (click)="toggleCartDrawer()">
+        <i class="material-icons">shopping_bag</i>
+        @if (getCartItemCount() > 0) {
+          <span class="count-badge">{{ getCartItemCount() }}</span>
+        }
       </button>
     </div>
   </div>
-</header>
 
-<main class="store-content">
-  <!-- Hero Carousel Banner -->
-  <section class="hero-carousel">
-    <div class="carousel-track">
-      <div
-        class="carousel-slide"
-        *ngFor="let slide of heroSlides; let i = index"
-        [class.active]="i === activeHeroSlide"
-      >
-        <div class="slide-image-box">
-          <img [src]="slide.image" [alt]="slide.title" loading="lazy" />
-          <div class="slide-overlay"></div>
-        </div>
-        <div class="slide-caption">
-          <span class="slide-subtitle">{{ slide.subtitle }}</span>
-          <h1 class="slide-title">{{ slide.title }}</h1>
-          <p class="slide-desc">{{ slide.description }}</p>
-          <button
-            class="slide-cta-btn"
-            type="button"
-            (click)="scrollToCatalog()"
-          >
-            SHOP NOW
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Controls -->
-    <button
-      class="carousel-nav-btn prev"
-      (click)="prevHeroSlide()"
-      aria-label="Previous Slide"
-    >
-      <i class="material-icons">chevron_left</i>
-    </button>
-    <button
-      class="carousel-nav-btn next"
-      (click)="nextHeroSlide()"
-      aria-label="Next Slide"
-    >
-      <i class="material-icons">chevron_right</i>
-    </button>
-
-    <!-- Indicators -->
-    <div class="carousel-indicators">
-      <span
-        *ngFor="let slide of heroSlides; let i = index"
-        [class.active]="i === activeHeroSlide"
-        (click)="setHeroSlide(i)"
-      >
-      </span>
-    </div>
-  </section>
-
-  <!-- Categories Grid -->
-  <section class="categories-section">
-    <div class="section-header">
-      <h2 class="section-title">Shop by Category</h2>
-      <span class="section-sub">Carefully curated luxury collections</span>
-    </div>
-    <div class="categories-grid">
-      <div class="category-card" (click)="selectCategoryAndScroll('Saree')">
-        <img src="/assets/images/hospital_staff.png" alt="Sarees Collection" />
-        <div class="category-overlay">
-          <h3>Saree Collection</h3>
-          <span class="category-link">EXPLORE</span>
-        </div>
-      </div>
-      <div class="category-card" (click)="selectCategoryAndScroll('Men')">
-        <img src="/assets/images/admin_staff.webp" alt="Dhoti-Kurtas" />
-        <div class="category-overlay">
-          <h3>Groom's Dhoti-Kurtas</h3>
-          <span class="category-link">EXPLORE</span>
-        </div>
-      </div>
-      <div class="category-card" (click)="selectCategoryAndScroll('Couple')">
-        <img src="/assets/images/head_offices.png" alt="Couple Collections" />
-        <div class="category-overlay">
-          <h3>Couple Matching Sets</h3>
-          <span class="category-link">EXPLORE</span>
-        </div>
-      </div>
-      <div class="category-card" (click)="selectCategoryAndScroll('Jewelry')">
-        <img src="/assets/images/logo.png" alt="Accessories" />
-        <div class="category-overlay">
-          <h3>Fashion Jewelry</h3>
-          <span class="category-link">EXPLORE</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Bestsellers Showcase -->
-  <section id="products-catalog" class="products-section">
-    <div class="section-header">
-      <h2 class="section-title">Bestselling Outfits &amp; Collections</h2>
-      <span class="section-sub">
-        {{ isLiveApiCatalog ? 'Live Boutique Catalog' : 'Trending traditional handcrafts' }}
-        ({{ selectedCategory }})
-      </span>
-    </div>
-
-    <!-- Live Metal Rate Ticker (when API metal rates exist) -->
-    <div class="metal-rates-strip" *ngIf="activeMetalRates.length > 0">
-      <span class="rates-label">
-        <i class="material-icons">diamond</i> Today's Live Metal Rates:
-      </span>
-      <span class="rate-chip" *ngFor="let rate of activeMetalRates">
-        {{ rate.metalType }} {{ rate.metalPurity }}:
-        <strong>{{ rate.currencyCode }} {{ rate.ratePerGram | number:'1.2-2' }}/g</strong>
-      </span>
-    </div>
-
-    <!-- Catalog Filter & Search Toolbar -->
-    <div class="catalog-toolbar">
-      <div class="catalog-filter-pills">
-        <button
-          type="button"
-          class="filter-pill"
-          *ngFor="let opt of productTypeOptions"
-          [class.active]="selectedProductType === opt.value"
-          (click)="selectProductType(opt.value)"
-        >
-          {{ opt.label }}
-        </button>
-        <button
-          type="button"
-          class="filter-pill"
-          *ngFor="let cat of flatCategories"
-          [class.active]="selectedCategory === cat.name"
-          (click)="selectCategory(cat.name)"
-        >
-          {{ cat.name }}
-        </button>
-      </div>
-      <div class="catalog-search-box">
-        <i class="material-icons">search</i>
-        <input
-          type="text"
-          [(ngModel)]="searchQuery"
-          placeholder="Search products, brands, or SKUs..."
-          aria-label="Search catalog"
-        />
-      </div>
-    </div>
-
-    <div class="catalog-loading" *ngIf="catalogLoading">
-      Loading boutique catalog...
-    </div>
-
-    <div class="products-grid" *ngIf="!catalogLoading">
-      <div class="product-card" *ngFor="let product of getFilteredProducts()">
-        <div class="product-image-box">
-          <img
-            class="primary-img"
-            [src]="product.primaryImage"
-            [alt]="product.name"
-          />
-          <img
-            class="secondary-img"
-            [src]="product.secondaryImage"
-            [alt]="product.name"
-          />
-          <button
-            class="quick-add-btn"
-            type="button"
-            (click)="addToCart(product)"
-          >
-            ADD TO CART
-          </button>
-        </div>
-
-        <div class="product-info">
-          <span class="product-brand">{{ product.brand }}</span>
-          <h3 class="product-name">{{ product.name }}</h3>
-
-          <div class="product-rating">
-            <span class="stars">
-              <i
-                class="material-icons"
-                *ngFor="let star of [1,2,3,4,5]; let s = index"
-                [class.active]="s < product.rating"
-                >star</i
-              >
-            </span>
-            <span class="count">({{ product.reviewCount }})</span>
-          </div>
-
-          <div class="product-price">
-            {{ product.currencyCode ? product.currencyCode + ' ' : 'Rs. ' }}{{ product.price | number }}
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Live Tracked Fine Jewellery Showcase (from /api/jewellery-items) -->
-  <section class="products-section jewellery-showcase" *ngIf="jewelleryItems.length > 0">
-    <div class="section-header">
-      <h2 class="section-title">Fine Jewellery Vault</h2>
-      <span class="section-sub">Individually certified &amp; live-priced precious pieces</span>
-    </div>
-
-    <div class="products-grid">
-      <div class="product-card jewellery-card" *ngFor="let item of jewelleryItems">
-        <div class="jewellery-badge-row">
-          <span class="metal-badge">{{ item.metalType }} · {{ item.metalPurity }}</span>
-          <span class="barcode-badge">{{ item.barcode }}</span>
-        </div>
-        <div class="product-info">
-          <span class="product-brand">Gross: {{ item.grossWeightGrams }}g | Net: {{ item.netMetalWeightGrams }}g</span>
-          <h3 class="product-name">{{ item.productName }}</h3>
-          <div class="jewellery-breakdown">
-            <small>Metal: {{ item.currencyCode }} {{ item.goldValue | number:'1.2-2' }} + Making ({{ item.makingChargePercentage }}%)</small>
-          </div>
-          <div class="product-price">
-            {{ item.currencyCode }} {{ item.sellingPrice | number:'1.2-2' }}
-          </div>
-          <button
-            class="quick-add-jewel-btn"
-            type="button"
-            (click)="addJewelleryItemToCart(item)"
-          >
-            ADD TO BAG
-          </button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Promo/Campaign Banner (Inspired by Raw Nation) -->
-  <section class="campaign-banner">
-    <div class="campaign-image-box">
-      <img
-        src="/assets/images/head_office.png"
-        alt="Casual Confidence Campaign"
+  @if (showSearch) {
+    <div class="search-bar">
+      <i class="material-icons">search</i>
+      <input
+        id="store-search"
+        type="search"
+        [(ngModel)]="searchQuery"
+        placeholder="Search products, brands or SKUs"
+        aria-label="Search products"
+        (keydown.enter)="scrollTo('products-catalog')"
       />
-      <div class="campaign-overlay"></div>
-    </div>
-    <div class="campaign-caption">
-      <span class="campaign-tag">NK FASHIONS x AUSTRALIA</span>
-      <h2 class="campaign-title">CASUAL CONFIDENCE</h2>
-      <p class="campaign-desc">
-        Express your individuality with premium minimal essentials designed for
-        everyday luxury.
-      </p>
-      <button
-        class="campaign-btn"
-        type="button"
-        (click)="selectCategoryAndScroll('Men')"
-      >
-        DISCOVER NOW
+      <button type="button" class="icon-btn" aria-label="Close search" (click)="toggleSearch()">
+        <i class="material-icons">close</i>
       </button>
     </div>
+  }
+
+  <nav class="site-nav" [class.site-nav--open]="showMobileMenu" aria-label="Primary">
+    <button type="button" [class.active]="!isFiltered" (click)="goHome()">Home</button>
+    @for (name of navCategories; track name) {
+      <button
+        type="button"
+        [class.active]="selectedCategory === name"
+        (click)="selectCategoryAndScroll(name)"
+      >
+        {{ name }}
+      </button>
+    }
+  </nav>
+</header>
+
+<!-- Announcements -->
+<div class="announcement">
+  @for (item of announcements; track item.title; let i = $index) {
+    <button
+      type="button"
+      class="announcement__item"
+      [class.active]="i === activeHeroSlide % announcements.length"
+      (click)="openInfoModal(item.modal)"
+    >
+      <strong>{{ item.title }}</strong> <span>{{ item.text }}</span>
+    </button>
+  }
+</div>
+
+<main class="store">
+  <!-- Hero -->
+  <section class="hero" aria-label="Featured collections">
+    @for (slide of heroSlides; track slide.title; let i = $index) {
+      <div class="hero__slide" [class.active]="i === activeHeroSlide" [attr.inert]="i === activeHeroSlide ? null : true">
+        <img [src]="slide.image" alt="" />
+        <div class="hero__caption">
+          <span class="hero__eyebrow">{{ slide.subtitle }}</span>
+          <h1>{{ slide.title }}</h1>
+          <p>{{ slide.description }}</p>
+          <button type="button" class="btn" (click)="selectCategoryAndScroll(slide.category)">
+            Shop now
+          </button>
+        </div>
+      </div>
+    }
+    <div class="hero__dots">
+      @for (slide of heroSlides; track slide.title; let i = $index) {
+        <button
+          type="button"
+          [class.active]="i === activeHeroSlide"
+          [attr.aria-label]="'Show ' + slide.title"
+          (click)="setHeroSlide(i)"
+        ></button>
+      }
+    </div>
   </section>
 
-  <!-- Reviews Section -->
-  <section class="testimonials-section">
-    <div class="section-header">
-      <h2 class="section-title">Client Love</h2>
-      <span class="section-sub">Reviews from verified purchasers</span>
+  <!-- Offer strip -->
+  <section class="offer">
+    <img src="/assets/images/store/banner-festive.svg" alt="" />
+    <div class="offer__text">
+      <span>The festive edit</span>
+      <h2>Dressed for Every Puja</h2>
     </div>
-    <div class="testimonials-grid">
-      <div class="testimonial-card">
-        <div class="rating">
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-        </div>
-        <p>
-          "The matching couple set we ordered for our anniversary was absolutely
-          stunning. The material and design elements felt incredibly premium!"
-        </p>
-        <span class="author">— Priyal & Rohan</span>
+  </section>
+
+  <!-- Catalogue -->
+  <section id="products-catalog" class="catalog">
+    @if (activeMetalRates.length > 0) {
+      <div class="metal-rates">
+        <strong>Today's metal rates</strong>
+        @for (rate of activeMetalRates; track rate.id) {
+          <span>
+            {{ rate.metalType }} {{ rate.metalPurity }}
+            {{ rate.currencyCode }} {{ rate.ratePerGram | number: '1.2-2' }}/g
+          </span>
+        }
       </div>
-      <div class="testimonial-card">
-        <div class="rating">
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-          <i class="material-icons">star</i>
-        </div>
-        <p>
-          "Excellent customer support and extremely fast worldwide shipping. The
-          Gorod Silk Saree has a certified Silk Mark and looks beautiful."
-        </p>
-        <span class="author">— Sangeeta D.</span>
+    }
+
+    @if (catalogLoading) {
+      <p class="catalog__note">Loading the collection…</p>
+    } @else if (isFiltered) {
+      <div class="section-head">
+        <h2>{{ selectedCategory === 'All' ? 'All products' : selectedCategory }}</h2>
+        <button type="button" class="btn-outline" (click)="clearFilters()">Clear filters</button>
       </div>
+      <div class="type-filter">
+        @for (opt of productTypeOptions; track opt.label) {
+          <button
+            type="button"
+            [class.active]="selectedProductType === opt.value"
+            (click)="selectProductType(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+      <div class="product-grid">
+        @for (product of getFilteredProducts(); track product.id) {
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: product }" />
+        } @empty {
+          <p class="catalog__note">
+            No products match. Clear the filters to see the full collection.
+          </p>
+        }
+      </div>
+    } @else {
+      @for (row of collections; track row.name; let i = $index) {
+        <div class="collection">
+          <div class="section-head">
+            <h2>{{ row.name }}</h2>
+            <button type="button" class="btn-outline" (click)="selectCategoryAndScroll(row.name)">
+              View all
+            </button>
+          </div>
+          <div class="product-grid product-grid--row">
+            @for (product of row.products; track product.id) {
+              <ng-container *ngTemplateOutlet="card; context: { $implicit: product }" />
+            }
+          </div>
+        </div>
+
+        @if (i === 1) {
+          <div class="split">
+            <img src="/assets/images/store/hero-couple.svg" alt="Matching saree and kurta set" />
+            <div class="split__text">
+              <span>NK Fashions couple sets</span>
+              <h2>Wedding Dress Code</h2>
+              <p>
+                Matching sarees and kurtas, made as a pair for weddings, anniversaries and puja.
+              </p>
+              <button type="button" class="btn" (click)="selectCategoryAndScroll('Couple')">
+                Shop now
+              </button>
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
+
+  <!-- Individually tracked jewellery (/api/jewellery-items) -->
+  @if (jewelleryItems.length > 0) {
+    <section class="catalog">
+      <div class="section-head">
+        <h2>Fine Jewellery</h2>
+        <p>Individually tracked pieces at today's metal rates</p>
+      </div>
+      <div class="product-grid product-grid--row">
+        @for (item of jewelleryItems; track item.id) {
+          <article class="product">
+            <div class="product__image">
+              <img [src]="jewelleryImage(item.id)" [alt]="item.productName" loading="lazy" />
+              <span class="product__tag">{{ item.metalType }} {{ item.metalPurity }}</span>
+              <button
+                type="button"
+                class="product__add"
+                [attr.aria-label]="'Add ' + item.productName + ' to bag'"
+                (click)="addJewelleryItemToCart(item)"
+              >
+                <i class="material-icons">add_shopping_cart</i><span>Add</span>
+              </button>
+            </div>
+            <h3>{{ item.productName }}</h3>
+            <p class="product__meta">
+              Gross {{ item.grossWeightGrams }}g · Net {{ item.netMetalWeightGrams }}g
+            </p>
+            <p class="product__price">
+              {{ item.currencyCode }} {{ item.sellingPrice | number: '1.2-2' }}
+            </p>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Collection tiles -->
+  <section class="tiles">
+    @for (tile of collectionTiles; track tile.title) {
+      <button type="button" class="tile" (click)="selectCategoryAndScroll(tile.category)">
+        <img [src]="tile.image" alt="" loading="lazy" />
+        <span class="tile__text">
+          <strong>{{ tile.title }}</strong>
+          <span>{{ tile.text }}</span>
+          <span class="btn">Shop now</span>
+        </span>
+      </button>
+    }
+  </section>
+
+  <!-- Testimonials -->
+  <section id="reviews" class="testimonials">
+    <div class="section-head"><h2>Testimonials</h2></div>
+    <div class="testimonials__grid">
+      <blockquote>
+        <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+        <p>
+          The matching couple set we ordered for our anniversary was absolutely stunning. The
+          material and design elements felt incredibly premium!
+        </p>
+        <cite>Priyal &amp; Rohan</cite>
+      </blockquote>
+      <blockquote>
+        <span class="stars" aria-label="5 out of 5 stars">★★★★★</span>
+        <p>
+          Excellent customer support and extremely fast worldwide shipping. The Gorod Silk Saree has
+          a certified Silk Mark and looks beautiful.
+        </p>
+        <cite>Sangeeta D.</cite>
+      </blockquote>
     </div>
   </section>
 </main>
 
 <!-- Footer -->
-<footer class="boutique-footer">
-  <div class="footer-container">
-    <div class="footer-col brand-col">
-      <h3>NK FASHIONS</h3>
-      <p>
-        Your premier destination for traditional designer ethnic wear,
-        handcrafted in traditional style hubs with Australian boutique
-        standards.
-      </p>
-      <div class="footer-badges">
-        <span class="badge-item"
-          ><i class="material-icons">verified</i> Silk Mark Certified</span
-        >
-        <span class="badge-item"
-          ><i class="material-icons">local_shipping</i> Express Dispatch</span
-        >
-      </div>
+<footer class="site-footer">
+  <div class="site-footer__grid">
+    <div>
+      <h2>Collections</h2>
+      @for (name of navCategories; track name) {
+        <button type="button" (click)="selectCategoryAndScroll(name)">{{ name }}</button>
+      }
     </div>
-
-    <div class="footer-col link-col">
-      <h4>Collections</h4>
-      <ul>
-        <li><a (click)="selectCategoryAndScroll('All')">All Collections</a></li>
-        <li>
-          <a (click)="selectCategoryAndScroll('Saree')">Festive Sarees</a>
-        </li>
-        <li>
-          <a (click)="selectCategoryAndScroll('Men')">Designer Dhoti-Kurtas</a>
-        </li>
-        <li>
-          <a (click)="selectCategoryAndScroll('Couple')"
-            >Couple Matching Sets</a
-          >
-        </li>
-        <li>
-          <a (click)="selectCategoryAndScroll('Jewelry')">Ethnic Jewelry</a>
-        </li>
-      </ul>
+    <div>
+      <h2>Customer care</h2>
+      <a routerLink="/customer">Track my order</a>
+      <button type="button" (click)="openInfoModal('shipping')">Shipping &amp; delivery</button>
+      <button type="button" (click)="openInfoModal('returns')">Returns &amp; exchanges</button>
+      <button type="button" (click)="openInfoModal('silk')">Silk Mark guarantee</button>
     </div>
-
-    <div class="footer-col link-col">
-      <h4>Customer Care</h4>
-      <ul>
-        <li><a [routerLink]="'/customer'">Track My Order</a></li>
-        <li><a (click)="openInfoModal('stores')">Boutique Locations</a></li>
-        <li><a (click)="openInfoModal('shipping')">Shipping & Delivery</a></li>
-        <li><a (click)="openInfoModal('returns')">Returns & Exchanges</a></li>
-        <li><a (click)="openInfoModal('silk')">Silk Mark Guarantee</a></li>
-      </ul>
+    <div>
+      <h2>Log in</h2>
+      @for (role of roles; track role.link) {
+        <a [routerLink]="role.link">{{ role.label }}</a>
+      }
     </div>
-
-    <div class="footer-col link-col">
-      <h4>System Portals</h4>
-      <ul>
-        <li *ngFor="let role of roles">
-          <a [routerLink]="role.link">{{ role.label }}</a>
-        </li>
-      </ul>
+    <div>
+      <h2>Our stores</h2>
+      <p>Pitt Street Mall, Sydney NSW 2000</p>
+      <p>Collins Street, Melbourne VIC 3000</p>
+      <p>Queen Street Mall, Brisbane QLD 4000</p>
+      <button type="button" class="underlined" (click)="openInfoModal('stores')">Opening hours</button>
     </div>
-
-    <div class="footer-col newsletter-col">
-      <h4>VIP Newsletter</h4>
-      <p>
-        Subscribe to receive VIP product drops, festival edits, and private
-        previews.
-      </p>
-      <form class="newsletter-form" (submit)="onSubscribeNewsletter($event)">
+    <div class="site-footer__signup">
+      <h2>Sign up and save</h2>
+      <p>Subscribe for new arrivals, festival edits and private previews.</p>
+      <form (submit)="onSubscribeNewsletter($event)">
         <input
           type="email"
-          [(ngModel)]="newsletterEmail"
           name="newsletterEmail"
-          placeholder="Your email address"
-          aria-label="Newsletter email"
-          required
+          [(ngModel)]="newsletterEmail"
+          placeholder="Enter your email"
+          aria-label="Email address"
         />
-        <button type="submit" aria-label="Subscribe">JOIN</button>
+        <button type="submit" aria-label="Subscribe"><i class="material-icons">mail_outline</i></button>
       </form>
-
-      <div class="newsletter-feedback success" *ngIf="newsletterSuccess">
-        <i class="material-icons">check_circle</i>
-        <span>✨ Welcome! You are now subscribed to the VIP circle.</span>
-      </div>
-      <div class="newsletter-feedback error" *ngIf="newsletterError">
-        <i class="material-icons">error_outline</i>
-        <span>{{ newsletterError }}</span>
-      </div>
+      @if (newsletterSuccess) {
+        <p role="status">Thanks, you're subscribed.</p>
+      }
+      @if (newsletterError) {
+        <p role="alert">{{ newsletterError }}</p>
+      }
     </div>
   </div>
-
-  <div class="footer-bottom">
-    <span class="copyright"
-      >© 2026 NK Fashions Australia. All rights reserved.</span
-    >
-    <div class="footer-extra-links">
-      <a (click)="openInfoModal('shipping')">Shipping Info</a>
-      <span class="sep">•</span>
-      <a (click)="openInfoModal('returns')">Return Policy</a>
-      <span class="sep">•</span>
-      <a (click)="openInfoModal('stores')">Store Locations</a>
-    </div>
-  </div>
+  <p class="site-footer__copy">© 2026 NK Fashions Australia. All rights reserved.</p>
 </footer>
 
+<!-- Floating shortcuts -->
+<button type="button" class="reviews-tab" (click)="scrollTo('reviews')">★ Reviews</button>
+<button type="button" class="float-cart" aria-label="Open shopping bag" (click)="toggleCartDrawer()">
+  <i class="material-icons">shopping_cart</i>
+  <span class="count-badge">{{ getCartItemCount() }}</span>
+</button>
+
+<!-- Product card -->
+<ng-template #card let-product>
+  <article class="product">
+    <div class="product__image">
+      <img [src]="product.primaryImage" [alt]="product.name" loading="lazy" />
+      <img class="product__alt" [src]="product.secondaryImage" alt="" loading="lazy" />
+      @if (product.isFeatured) {
+        <span class="product__tag">Featured</span>
+      }
+      <button
+        type="button"
+        class="product__add"
+        [attr.aria-label]="'Add ' + product.name + ' to bag'"
+        (click)="addToCart(product)"
+      >
+        <i class="material-icons">add_shopping_cart</i><span>Add</span>
+      </button>
+    </div>
+    <h3>{{ product.name }}</h3>
+    <p class="product__price">{{ currencyLabel(product) }} {{ product.price | number }}</p>
+  </article>
+</ng-template>
+
 <!-- Information Modals Popup -->
-<div class="info-modal-backdrop" *ngIf="activeModal" (click)="closeInfoModal()">
+@if (activeModal) {
+<div class="info-modal-backdrop" (click)="closeInfoModal()">
   <div class="info-modal-card" (click)="$event.stopPropagation()">
     <button
       class="info-modal-close"
@@ -522,7 +405,8 @@
     </button>
 
     <!-- Shipping Modal -->
-    <div class="modal-body" *ngIf="activeModal === 'shipping'">
+    @if (activeModal === 'shipping') {
+    <div class="modal-body">
       <div class="modal-icon-badge">
         <i class="material-icons">local_shipping</i>
       </div>
@@ -555,9 +439,11 @@
         GOT IT
       </button>
     </div>
+    }
 
     <!-- Returns Modal -->
-    <div class="modal-body" *ngIf="activeModal === 'returns'">
+    @if (activeModal === 'returns') {
+    <div class="modal-body">
       <div class="modal-icon-badge">
         <i class="material-icons">assignment_return</i>
       </div>
@@ -584,9 +470,11 @@
         UNDERSTOOD
       </button>
     </div>
+    }
 
     <!-- Store Locations Modal -->
-    <div class="modal-body" *ngIf="activeModal === 'stores'">
+    @if (activeModal === 'stores') {
+    <div class="modal-body">
       <div class="modal-icon-badge">
         <i class="material-icons">storefront</i>
       </div>
@@ -610,9 +498,11 @@
       </div>
       <button class="modal-action-btn" (click)="closeInfoModal()">CLOSE</button>
     </div>
+    }
 
     <!-- Silk Mark Modal -->
-    <div class="modal-body" *ngIf="activeModal === 'silk'">
+    @if (activeModal === 'silk') {
+    <div class="modal-body">
       <div class="modal-icon-badge"><i class="material-icons">verified</i></div>
       <h3 class="modal-title">Silk Mark Certified Authentic</h3>
       <div class="modal-content-text">
@@ -629,8 +519,10 @@
         EXCELLENT
       </button>
     </div>
+    }
   </div>
 </div>
+}
 
 <!-- Sliding Cart Drawer Panel -->
 <div
@@ -639,7 +531,7 @@
   (click)="toggleCartDrawer()"
 ></div>
 
-<div class="cart-drawer" [class.active]="showCartDrawer">
+<div class="cart-drawer" [class.active]="showCartDrawer" [attr.inert]="showCartDrawer ? null : true">
   <div class="cart-drawer__header">
     <h3>Shopping Bag</h3>
     <button
@@ -652,16 +544,18 @@
   </div>
 
   <div class="cart-drawer__content">
-    <div class="cart-empty-message" *ngIf="cartItems.length === 0">
+    @if (cartItems.length === 0) {
+    <div class="cart-empty-message">
       <i class="material-icons">shopping_bag</i>
       <p>Your shopping bag is currently empty.</p>
       <button class="shop-btn" (click)="toggleCartDrawer()">
         CONTINUE BROWSING
       </button>
     </div>
-
-    <div class="cart-items-list" *ngIf="cartItems.length > 0">
-      <div class="cart-item-row" *ngFor="let item of cartItems">
+    } @else {
+    <div class="cart-items-list">
+      @for (item of cartItems; track item.product.id) {
+      <div class="cart-item-row">
         <div class="cart-item-img">
           <img [src]="item.product.primaryImage" [alt]="item.product.name" />
         </div>
@@ -669,7 +563,7 @@
         <div class="cart-item-details">
           <span class="item-brand">{{ item.product.brand }}</span>
           <h4 class="item-name">{{ item.product.name }}</h4>
-          <span class="item-price">Rs. {{ item.product.price | number }}</span>
+          <span class="item-price">{{ currencyLabel(item.product) }} {{ item.product.price | number }}</span>
 
           <div class="item-qty-row">
             <div class="qty-selector">
@@ -699,13 +593,16 @@
           </div>
         </div>
       </div>
+      }
     </div>
+    }
   </div>
 
-  <div class="cart-drawer__footer" *ngIf="cartItems.length > 0">
+  @if (cartItems.length > 0) {
+  <div class="cart-drawer__footer">
     <div class="total-summary-row">
       <span class="summary-label">Subtotal</span>
-      <span class="summary-value">Rs. {{ getCartTotal() | number }}</span>
+      <span class="summary-value">{{ currencyLabel(cartItems[0].product) }} {{ getCartTotal() | number }}</span>
     </div>
     <p class="tax-shipping-note">Taxes and shipping calculated at checkout.</p>
     <button class="checkout-action-btn">PROCEED TO CHECKOUT</button>
@@ -713,4 +610,5 @@
       CLEAR ALL
     </button>
   </div>
+  }
 </div>
