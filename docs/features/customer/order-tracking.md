@@ -21,3 +21,9 @@ An `Order` consists of:
 
 1. **Status Progression**: When warehouse staff packages and ships an order, the status increments to `Shipped` and updates the courier tracking number.
 2. **Dashboard Render**: Customers view a dashboard showing active purchases, courier tracking links, and duplicate receipt download links.
+
+---
+
+## Current data source
+
+The backend has no order API yet. `OrderService` reads example orders from `public/assets/data/orders.json` and saves new ones in this browser (`localStorage`, key `nk_orders`); the store doesn't receive them. The shop only takes orders while `mock_data` is `true` (local and dev builds). Otherwise the bag says that online ordering isn't available.

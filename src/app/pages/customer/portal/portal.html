@@ -55,6 +55,7 @@
         </div>
         
         <div class="orders-cards-list">
+          <p *ngIf="orders.length === 0">You have no orders yet.</p>
           <div class="order-card" *ngFor="let order of orders">
             <div class="order-card-header">
               <div class="order-header-meta">
@@ -62,7 +63,7 @@
                 <span class="order-date">Placed on {{ order.date }}</span>
               </div>
               <div class="order-header-right">
-                <span class="order-total">₹{{ order.total | number }}</span>
+                <span class="order-total">{{ order.currency }} {{ order.total | number }}</span>
                 <span class="status-indicator" 
                       [class.processing]="order.status === 'Confirmed'"
                       [class.shipped]="order.status === 'Dispatched'"
@@ -102,7 +103,7 @@
                   {{ it.name }} (x{{ it.qty }})
                 </span>
               </div>
-              <div class="order-courier-meta">
+              <div class="order-courier-meta" *ngIf="order.courier">
                 <span>Courier: <strong>{{ order.courier }}</strong></span>
                 <span class="tracking-code">AWB: {{ order.trackingNumber }}</span>
               </div>

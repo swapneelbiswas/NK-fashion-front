@@ -14,7 +14,8 @@ export interface Environment extends EnvConfig {
   mock_auth: boolean;
   /**
    * `true` lets the POS sell demo products from /assets/data/pos.json when the
-   * API has none. Keep it `false` where real sales are made.
+   * API has none, and lets the shop take demo orders that only this browser
+   * keeps. Keep it `false` where real sales are made.
    */
   mock_data: boolean;
 }
