@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Data, RouterModule } from '@angular/router';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+
+export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty';
 
 export interface CustomerOrderItem {
   id: string;
@@ -46,6 +48,12 @@ export interface LoyaltyLedgerItem {
   date: string;
 }
 
+/** Tab each page key opens; any other page opens the first tab. */
+const PAGE_TABS: Record<string, CustomerTab> = {
+  'option-list': 'wishlist',
+  'invoice-confirmation-list': 'addresses',
+};
+
 /**
  * Customer Portal component.
  * Allows registered buyers to track order delivery timelines, manage address listings,
@@ -58,8 +66,8 @@ export interface LoyaltyLedgerItem {
   templateUrl: './portal.html',
   styleUrls: ['./portal.scss'],
 })
-export class CustomerPortal {
-  public activeTab: 'orders' | 'addresses' | 'wishlist' | 'loyalty' = 'orders';
+export class CustomerPortal implements OnInit {
+  public activeTab: CustomerTab = 'orders';
   public customerName = 'Siddharth Roy';
   public loyaltyId = 'NK-CUST-102';
   public loyaltyTier: 'Silver' | 'Gold' | 'Platinum' = 'Gold';
@@ -120,13 +128,26 @@ export class CustomerPortal {
   public showAddAddress = false;
   public newAddress: AddressItem = { id: String(), label: String(), recipientName: String(), phone: String(), postalCode: String(), prefecture: 'West Bengal', city: 'Kolkata', street: String(), isDefault: false };
 
-  constructor() {}
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly cd: ChangeDetectorRef,
+  ) {}
+
+  /**
+   * Opens the tab that belongs to the current route.
+   */
+  public ngOnInit(): void {
+    this.route.data.subscribe((data: Data): void => {
+      this.switchTab(PAGE_TABS[data['page']] ?? 'orders');
+      this.cd.markForCheck();
+    });
+  }
 
   /**
    * Switches the active tab view.
    * @param tab Target tab.
    */
-  public switchTab(tab: 'orders' | 'addresses' | 'wishlist' | 'loyalty'): void {
+  public switchTab(tab: CustomerTab): void {
     this.activeTab = tab;
   }
 

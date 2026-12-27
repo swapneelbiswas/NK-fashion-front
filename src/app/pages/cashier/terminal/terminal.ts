@@ -231,6 +231,7 @@ export class PosTerminal implements OnInit {
       } else {
         this.activeTab = 'terminal';
       }
+      this.cd.markForCheck();
     });
 
     this.loadLivePosCatalog();
