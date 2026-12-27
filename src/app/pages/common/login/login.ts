@@ -80,8 +80,6 @@ export class Login implements OnInit {
   toasterMessage: string | null = null;
   toasterType: 'error' | 'success' | 'info' = 'error';
 
-  showPasswordField: boolean = false;
-
   /**
    * Current user role derived from the route parameter or data.
    */
@@ -188,26 +186,6 @@ export class Login implements OnInit {
       this.loginSubtitle = 'Enter your credentials to continue';
     }
 
-
-    // Adjust validators dynamically
-    if (this.userType === 'cashier' || this.userType === 'staff' || this.userType === 'hospital-staff') {
-      this.loginForm.get('userId')?.clearValidators();
-      this.loginForm.get('userId')?.updateValueAndValidity();
-
-      this.loginForm.get('branchId')?.setValidators([Validators.required]);
-      this.loginForm.get('hospitalId')?.setValidators([Validators.required]);
-      this.showPasswordField = false; // show after next pressed
-    } else {
-      this.loginForm.get('userId')?.setValidators([Validators.required]);
-      this.loginForm.get('userId')?.updateValueAndValidity();
-
-      this.loginForm.get('branchId')?.clearValidators();
-      this.loginForm.get('branchId')?.updateValueAndValidity();
-      this.loginForm.get('hospitalId')?.clearValidators();
-      this.loginForm.get('hospitalId')?.updateValueAndValidity();
-
-      this.showPasswordField = true;
-    }
   }
 
   /**
@@ -223,20 +201,6 @@ export class Login implements OnInit {
         ],
       ],
       password: [
-        null,
-        [
-          Validators.required,
-          maxLengthFromConfig(VALIDATION_LIMITS.DEFAULT_TEXT_MAX),
-        ],
-      ],
-      branchId: [
-        null,
-        [
-          Validators.required,
-          maxLengthFromConfig(VALIDATION_LIMITS.DEFAULT_TEXT_MAX),
-        ],
-      ],
-      hospitalId: [
         null,
         [
           Validators.required,
@@ -274,22 +238,11 @@ export class Login implements OnInit {
 
     this.loading = true;
 
-    let payload: AuthLoginRequest;
-
-    if (this.userType === 'cashier' || this.userType === 'staff' || this.userType === 'hospital-staff') {
-      payload = {
-        branch_code: this.loginForm.value.branchId!,
-        hospital_code: this.loginForm.value.hospitalId!,
-        password: this.loginForm.value.password!,
-        role: UI_TO_API_ROLE[this.userType] || '2',
-      };
-    } else {
-      payload = {
-        user_id: this.loginForm.value.userId!,
-        password: this.loginForm.value.password!,
-        role: UI_TO_API_ROLE[this.userType] || '0',
-      };
-    }
+    const payload: AuthLoginRequest = {
+      user_id: this.loginForm.value.userId!,
+      password: this.loginForm.value.password!,
+      role: UI_TO_API_ROLE[this.userType] || '0',
+    };
 
     this.auth.loginApi(payload).pipe(
       finalize(() => {
@@ -327,65 +280,5 @@ export class Login implements OnInit {
       this.toasterMessage = null;
       this.cd.detectChanges();
     }, 3000);
-  }
-
-  /**
-   * Handles staff login step: show password field if branch/hospital filled,
-   * otherwise submit login for non-staff or when password is already visible.
-   *
-   * @param event - optional, used to prevent default form submission
-   */
-  handleNextStep(event?: Event) {
-    if (this.userType === 'staff' || this.userType === 'hospital-staff') {
-
-      const branchFilled: boolean = !!this.loginForm.controls['branchId'].value;
-      const hospitalFilled: boolean =
-        !!this.loginForm.controls['hospitalId'].value;
-
-      // Show errors if fields are empty
-      if (!branchFilled || !hospitalFilled) {
-        this.loginForm.controls['branchId'].markAsTouched();
-        this.loginForm.controls['hospitalId'].markAsTouched();
-        if (event) event.preventDefault();
-        return;
-      }
-
-      // Show password field if not yet visible
-      if (!this.showPasswordField) {
-        this.showPasswordField = true;
-        if (event) event.preventDefault();
-        return;
-      }
-    }
-
-    // Otherwise, submit login
-    if (this.loginForm.valid) {
-      this.onLogin();
-    }
-  }
-
-  /**
-   * Triggered when Enter key is pressed
-   *
-   * @param event - event
-   */
-  onEnterPress(event: Event) {
-    this.handleNextStep(event);
-  }
-
-  /**
-   * Determines whether the password field should be displayed in the login form.
-   *
-   * For non-staff users (`admin` or `leader`), the password field is always visible.
-   * For staff users, the password field is only shown if `showPasswordField` is `true`.
-   *
-   * This getter is typically used in the template with `*ngIf` to conditionally render
-   * the password input field.
-   *
-   * @returns `true` if the password field should be shown; `false` otherwise.
-   */
-  get showPassword(): boolean {
-    if (this.userType !== 'staff' && this.userType !== 'hospital-staff') return true;
-    return this.showPasswordField;
   }
 }
