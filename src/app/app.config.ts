@@ -5,9 +5,10 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, RouteReuseStrategy } from '@angular/router';
 
 import { routes } from '@routing/app.routes';
+import { PortalReuseStrategy } from '@routing/portal-reuse.strategy';
 import { AuthService } from '@services/auth/auth-service';
 import { AuthStateService } from '@services/auth/auth-state';
 import { authInterceptor } from '@services/auth/auth.interceptor';
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    { provide: RouteReuseStrategy, useExisting: PortalReuseStrategy },
     provideHttpClient(withInterceptors([authInterceptor])),
 
     provideAppInitializer(() => {

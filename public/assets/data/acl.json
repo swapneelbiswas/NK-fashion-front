@@ -251,13 +251,13 @@
         },
         {
           "label": "Saved Wishlist",
-          "route": "/customer/portal",
+          "route": "/customer/option-list",
           "page": "option-list",
           "icon": "fa-heart"
         },
         {
           "label": "Address Book",
-          "route": "/customer/portal",
+          "route": "/customer/invoice-confirmation-list",
           "page": "invoice-confirmation-list",
           "icon": "fa-address-book"
         }

@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Data, RouterModule } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import {
   BrandResponse,
@@ -110,6 +110,16 @@ export type AdminTab =
   | 'pos'
   | 'staff'
   | 'audit';
+
+/** Tab each page key opens; any other page opens the first tab. */
+const PAGE_TABS: Record<string, AdminTab> = {
+  'branch-list': 'locations',
+  'hospital-list': 'locations',
+  'leader-list': 'staff',
+  'user-list': 'staff',
+  'option-list': 'brands-categories',
+  'bill-closing': 'audit',
+};
 
 /**
  * System Admin Dashboard component.
@@ -347,6 +357,7 @@ export class AdminDashboard implements OnInit {
   public newStaff: StaffItem = { id: String(), name: String(), email: String(), role: 'POS Cashier', store: 'NK-KOL-01' };
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly brandService: BrandService,
     private readonly categoryService: CategoryService,
     private readonly productService: ProductService,
@@ -359,6 +370,10 @@ export class AdminDashboard implements OnInit {
    * Initializes the dashboard by loading all live API resources.
    */
   public ngOnInit(): void {
+    this.route.data.subscribe((data: Data): void => {
+      this.switchTab(PAGE_TABS[data['page']] ?? 'products');
+      this.cd.markForCheck();
+    });
     this.loadAllApiData();
   }
 

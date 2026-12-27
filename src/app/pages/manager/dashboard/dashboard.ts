@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Data, RouterModule } from '@angular/router';
 import { catchError, forkJoin, Observable, of } from 'rxjs';
 import {
   PRODUCT_TYPE_LABELS,
@@ -12,6 +12,8 @@ import {
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { ProductService } from '@services/product/product.service';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+
+export type ManagerTab = 'stock' | 'transfers' | 'logs' | 'reconciliation';
 
 export interface LocalStockItem {
   id: string;
@@ -53,6 +55,14 @@ export interface ShiftReconciliation {
   isBalanced: boolean;
 }
 
+/** Tab each page key opens; any other page opens the first tab. */
+const PAGE_TABS: Record<string, ManagerTab> = {
+  'completed-distribution-list': 'transfers',
+  'incomplete-distribution-list': 'transfers',
+  'user-list': 'logs',
+  'bill-closing': 'logs',
+};
+
 /**
  * Store Manager Dashboard component.
  * Manages store stock allocations, accepts inventory transfers, and monitors cashier actions.
@@ -65,7 +75,7 @@ export interface ShiftReconciliation {
   styleUrls: ['./dashboard.scss'],
 })
 export class ManagerDashboard implements OnInit {
-  public activeTab: 'stock' | 'transfers' | 'logs' | 'reconciliation' = 'stock';
+  public activeTab: ManagerTab = 'stock';
   public storeName = 'NK Fashions Kolkata Flagship (NK-KOL-01)';
   public stockFilter: 'ALL' | 'LOW' | 'NORMAL' = 'ALL';
 
@@ -117,6 +127,7 @@ export class ManagerDashboard implements OnInit {
   public newTransferQty = 5;
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly productService: ProductService,
     private readonly jewelleryService: JewelleryService,
     private readonly cd: ChangeDetectorRef,
@@ -126,6 +137,10 @@ export class ManagerDashboard implements OnInit {
    * Loads live API products, variants, and tracked jewellery inventory on initialization.
    */
   public ngOnInit(): void {
+    this.route.data.subscribe((data: Data): void => {
+      this.switchTab(PAGE_TABS[data['page']] ?? 'stock');
+      this.cd.markForCheck();
+    });
     forkJoin({
       products: this.productService.getProducts({ isActive: true }).pipe(catchError(() => of([]))),
       jewellery: this.jewelleryService
@@ -192,7 +207,7 @@ export class ManagerDashboard implements OnInit {
    * Switches the active tab view.
    * @param tab Target tab.
    */
-  public switchTab(tab: 'stock' | 'transfers' | 'logs' | 'reconciliation'): void {
+  public switchTab(tab: ManagerTab): void {
     this.activeTab = tab;
   }
 
