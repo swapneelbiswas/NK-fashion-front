@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
   catchError,
@@ -15,11 +15,13 @@ import {
 import { environment } from '@env/environment';
 import { RoleAclConfig } from '@models/acl.model';
 import { AuthLoginRequest } from '@models/auth.model';
+import { DemoUser } from '@models/demo-user.model';
 import { AuthTokenResponse, LoginRequest, RefreshTokenRequest } from '@models/nk-fashion.model';
 
 import { AclService } from '@services/acl/acl.service';
 import { AuthState, ROLE_MAP, UserType } from '@services/auth/auth-role';
 import { AuthStateService } from '@services/auth/auth-state';
+import { DemoUserService } from '@services/auth/demo-user.service';
 import { TokenStorageService } from '@services/auth/token-storage.service';
 import { BranchService } from '@services/branch/branch-service';
 import { GlobalUiService } from '@utils/global/global-service';
@@ -34,7 +36,7 @@ const REFRESH_LOCK: string = 'nk_auth_refresh';
 /**
  * Authentication service for login, token refresh and logout.
  *
- * While `environment.mock_auth` is `true`, login is simulated in the browser.
+ * While `environment.mock_auth` is `true`, login uses the demo accounts in users.json.
  * Otherwise it uses the token pair issued by /api/Auth.
  */
 @Injectable({ providedIn: 'root' })
@@ -52,6 +54,7 @@ export class AuthService {
     private branchService: BranchService,
     private aclService: AclService,
     private tokens: TokenStorageService,
+    private demoUsers: DemoUserService,
   ) {}
 
   /**
@@ -163,37 +166,36 @@ export class AuthService {
   }
 
   /**
-   * Statically simulates sending login credentials to the authentication API.
+   * Logs in with a demo account from users.json. As with a real token, the role
+   * comes from the account and not from the login page.
    *
    * @param data Login request payload containing user credentials.
-   * @returns Observable emitting the simulated login response auth state.
+   * @returns Observable emitting the auth state, or an error like the API's 401.
    */
   private mockLogin(data: AuthLoginRequest): Observable<AuthState> {
-    const roleId: string = data.role; // e.g. '0', '1', '2', '3'
-    const role: UserType = (ROLE_MAP[roleId] || (data.role as UserType) || 'customer') as UserType;
-    const canonicalRole: string = this.aclService.resolveCanonicalRole(role);
-    const roleAcl: RoleAclConfig | null = this.aclService.getRoleConfigSync(canonicalRole);
+    return this.demoUsers.login(data.user_id ?? String(), data.password).pipe(
+      map((user: DemoUser | null): AuthState => {
+        const roleAcl: RoleAclConfig | null = user ? this.aclService.getRoleConfigSync(user.role) : null;
+        if (!user || !roleAcl) {
+          throw new HttpErrorResponse({
+            status: 401,
+            error: { message: 'Incorrect user ID or password.' },
+          });
+        }
 
-
-    const userName: string = roleAcl?.name || 'NK Fashions User';
-    const loginId: string = data.user_id || data.branch_code || `${canonicalRole}_user`;
-    const allowedPages: string[] = roleAcl?.allowedPages || [];
-    const permissions: Record<string, boolean> = (roleAcl?.permissions as Record<string, boolean>) || {};
-
-    const state: AuthState = {
-      role: canonicalRole as UserType,
-      user_name: userName,
-      login_id: loginId,
-      allowedPages,
-      allowedActions: ['create', 'read', 'update', 'delete'],
-      permissions,
-      hospital_code: data.hospital_code,
-      branch_code: data.branch_code,
-      branch_name: data.branch_code ? `Store ${data.branch_code}` : 'Sydney Flagship Store',
-    };
-
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
-    return of(state);
+        const state: AuthState = {
+          role: user.role,
+          user_name: user.name,
+          login_id: user.user_id,
+          allowedPages: roleAcl.allowedPages,
+          allowedActions: ['create', 'read', 'update', 'delete'],
+          permissions: roleAcl.permissions as Record<string, boolean>,
+          branch_name: user.branch,
+        };
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(state));
+        return state;
+      }),
+    );
   }
 
   /**

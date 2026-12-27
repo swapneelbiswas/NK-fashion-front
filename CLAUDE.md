@@ -58,7 +58,7 @@ The portal pages switch views with an internal `activeTab`. Several routes point
 - `PageGuard` allows a route only when `data.page` is in the user's `AuthState.allowedPages`, which comes from `acl.json` (loaded once at startup; `FALLBACK_ACL` is used if that fails). **When you add a page, add its key to that role's `allowedPages` and `navigation` in `public/assets/data/acl.json`, and also in `FALLBACK_ACL`.**
 - The old paths `/leader`, `/staff` and `/hospital-staff` redirect to `/manager`, `/cashier` and `/customer`.
 - `ROLE_MAP`: `'0'` admin, `'1'` manager, `'2'` cashier, `'3'` customer.
-- `environment.mock_auth` picks the login mode. `true` (local and dev builds) simulates login in the browser; `false` (stage and prod) uses `/api/Auth/login` and `/api/Auth/refresh`. The expected API contract is in `docs/features/common/authentication.md`.
+- `environment.mock_auth` picks the login mode. `true` (local and dev builds) logs in with the demo accounts in `public/assets/data/users.json` (`DemoUserService`); `false` (stage and prod) uses `/api/Auth/login` and `/api/Auth/refresh`. The expected API contract is in `docs/features/common/authentication.md`.
 - With real auth, the role comes from the access token's claims. `TokenStorageService` keeps the access token in memory and the refresh token in `localStorage`.
 - The `authInterceptor` adds the access token to API requests. On an expired-token 401 it refreshes once, retries, and otherwise clears the session and sends the user to their role's login page.
 
