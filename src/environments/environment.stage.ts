@@ -37,5 +37,7 @@ const config: Record<Target, EnvConfig> = {
  */
 export const environment: Environment = {
   production: true,
+  mock_auth: false,
+  mock_data: false,
   ...config[target],
 };

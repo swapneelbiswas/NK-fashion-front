@@ -1,9 +1,10 @@
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of, Subscription } from 'rxjs';
+import { catchError, concat, forkJoin, map, Observable, of, Subscription, toArray } from 'rxjs';
+import { environment } from '@env/environment';
 import {
   CategoryResponse,
   JewelleryItemResponse,
@@ -14,17 +15,22 @@ import {
   ProductType,
   ProductVariantResponse,
 } from '@models/nk-fashion.model';
+import { DeliveryDetails, NewShopOrder, ShopOrder } from '@models/order.model';
+import { AuthStateService } from '@services/auth/auth-state';
 import { CategoryService } from '@services/category/category.service';
 import { HealthCheckService, HealthStatus } from '@services/health/health-check.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { MetalService } from '@services/metal/metal.service';
+import { OrderService } from '@services/order/order.service';
 import { ProductService } from '@services/product/product.service';
+import { MoneyPipe, STORE_CURRENCY, toMoney } from '@utils/money';
 
 interface Product {
   id: string;
   name: string;
   category: string;
   brand: string;
+  /** 0 when the product has no price yet, so it can't be bought. */
   price: number;
   currencyCode?: string;
   sku: string;
@@ -36,7 +42,15 @@ interface Product {
   productType?: ProductType;
   categoryIds?: number[];
   isFeatured?: boolean;
+  /** A single tracked piece: at most one can be bought. */
+  isUnique?: boolean;
   variants?: ProductVariantResponse[];
+}
+
+/** Total of the bag in one currency. */
+interface CartTotal {
+  currency: string;
+  amount: number;
 }
 
 interface CartItem {
@@ -46,12 +60,39 @@ interface CartItem {
 
 export type InfoModalType = 'shipping' | 'returns' | 'stores' | 'silk' | null;
 
-const FALLBACK_IMAGES: Array<{ primary: string; secondary: string }> = [
-  { primary: '/assets/images/hospital_staff.png', secondary: '/assets/images/admin_staff.webp' },
-  { primary: '/assets/images/head_office_leader.webp', secondary: '/assets/images/leader.webp' },
-  { primary: '/assets/images/head_office.png', secondary: '/assets/images/head_office.webp' },
-  { primary: '/assets/images/head_offices.png', secondary: '/assets/images/head_offices.webp' },
-  { primary: '/assets/images/staff.png', secondary: '/assets/images/staff.webp' },
+/** A titled row of products on the home page. */
+interface ProductCollection {
+  name: string;
+  products: Product[];
+}
+
+const ART: string = '/assets/images/store/';
+
+/** Products shown per collection before "View all". */
+const COLLECTION_SIZE: number = 10;
+
+/** Categories in the menu when the API has none. */
+const DEFAULT_CATEGORIES: string[] = ['Sarees', 'Men', 'Couple Sets', 'Blouses', 'Jewellery'];
+
+const JEWELLERY_ART: string[] = ['jewel-gold', 'jewel-green', 'jewel-pearl', 'jewel-sapphire'];
+
+/**
+ * Placeholder artwork by garment, used because API products have no photos yet.
+ * The first entry whose pattern matches the product's name or category wins.
+ */
+const PRODUCT_ART: Array<{ match: RegExp; images: string[] }> = [
+  { match: /couple|family/i, images: ['couple-red', 'couple-teal', 'couple-gold', 'couple-blue'] },
+  { match: /jewel|necklace|earring|ring\b|bangle|bracelet|pendant/i, images: JEWELLERY_ART },
+  { match: /blouse/i, images: ['blouse-zari', 'blouse-green', 'blouse-gold', 'blouse-ivory'] },
+  { match: /polo|t-?shirt/i, images: ['polo-lavender'] },
+  {
+    match: /\bmen|kurta|dhoti|punjabi|panjabi|groom/i,
+    images: ['kurta-silk', 'kurta-royal', 'kurta-tussar', 'kurta-ivory'],
+  },
+  {
+    match: /./,
+    images: ['saree-hakoba', 'saree-gorod', 'saree-jamdani', 'saree-cotton', 'saree-tussar'],
+  },
 ];
 
 /**
@@ -62,7 +103,7 @@ const FALLBACK_IMAGES: Array<{ primary: string; secondary: string }> = [
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [MoneyPipe, NgTemplateOutlet, RouterModule, FormsModule],
   templateUrl: './landing.html',
   styleUrls: ['./landing.scss'],
 })
@@ -70,6 +111,8 @@ export class Landing implements OnInit, OnDestroy {
   public products: Product[] = [];
   public apiCategories: CategoryResponse[] = [];
   public flatCategories: CategoryResponse[] = [];
+  public navCategories: string[] = DEFAULT_CATEGORIES;
+  public collections: ProductCollection[] = [];
   public activeMetalRates: MetalRateResponse[] = [];
   public jewelleryItems: JewelleryItemResponse[] = [];
   public cartItems: CartItem[] = [];
@@ -77,7 +120,18 @@ export class Landing implements OnInit, OnDestroy {
   // UI State
   public activeHeroSlide: number = 0;
   public showCartDrawer: boolean = false;
+
+  // Checkout
+  /** False where orders can't reach the store yet, so none are taken. */
+  public readonly canOrder: boolean = environment.mock_data;
+  public showCheckout: boolean = false;
+  public placingOrder: boolean = false;
+  public checkoutError: string | null = null;
+  public placedOrders: ShopOrder[] = [];
+  public delivery: DeliveryDetails = { name: String(), phone: String(), address: String() };
   public showAccountDropdown: boolean = false;
+  public showMobileMenu: boolean = false;
+  public showSearch: boolean = false;
   public selectedCategory: string = 'All';
   public selectedProductType: ProductType | null = null;
   public searchQuery: string = String();
@@ -86,7 +140,7 @@ export class Landing implements OnInit, OnDestroy {
 
   // Footer & Modal State
   public activeModal: InfoModalType = null;
-  public newsletterEmail!: string;
+  public newsletterEmail: string | null = null;
   public newsletterSuccess: boolean = false;
   public newsletterError: string | null = null;
 
@@ -105,32 +159,59 @@ export class Landing implements OnInit, OnDestroy {
     { label: PRODUCT_TYPE_LABELS[ProductType.Accessories], value: ProductType.Accessories },
   ];
 
+  public readonly announcements: Array<{ title: string; text: string; modal: InfoModalType }> = [
+    { title: 'Worldwide shipping', text: 'Express and tracked delivery', modal: 'shipping' },
+    { title: 'Silk Mark certified', text: 'Our promise of pure silk', modal: 'silk' },
+    { title: 'Easy returns', text: '14-day exchange guarantee', modal: 'returns' },
+  ];
+
   public readonly heroSlides: Array<{
     image: string;
     subtitle: string;
     title: string;
     description: string;
+    category: string;
   }> = [
     {
-      image: '/assets/images/head_offices.png',
-      subtitle: 'NK FASHIONS EXCLUSIVE',
-      title: 'The Royal Couple Collection',
-      description:
-        'Elegant matching designer sarees and kurtas crafted in fine banarasi silks and traditional styles.',
-    },
-    {
-      image: '/assets/images/head_office.png',
-      subtitle: 'SILK MARK CERTIFIED',
+      image: `${ART}hero-saree.svg`,
+      subtitle: 'Silk Mark certified',
       title: 'Handcrafted Heritage Sarees',
-      description:
-        'Discover the charm of pure Gorod and Tussar silks, hand-embroidered by regional artisans.',
+      description: 'Pure Gorod and Tussar silks, hand-embroidered by regional artisans.',
+      category: 'Saree',
     },
     {
-      image: '/assets/images/admin_staff.webp',
-      subtitle: 'NEW ARRIVALS',
-      title: 'Babu Moshai Dhoti-Kurtas',
-      description:
-        'Sleek readymade pleated dhotis paired with beautifully designed designer wedding kurtas.',
+      image: `${ART}hero-couple.svg`,
+      subtitle: 'NK Fashions exclusive',
+      title: 'The Royal Couple Collection',
+      description: 'Matching sarees and kurtas in fine silks and traditional styles.',
+      category: 'Couple',
+    },
+    {
+      image: `${ART}hero-kurta.svg`,
+      subtitle: 'New arrivals',
+      title: 'Dhoti-Kurtas for the Groom',
+      description: 'Readymade pleated dhotis paired with designer wedding kurtas.',
+      category: 'Men',
+    },
+  ];
+
+  public readonly collectionTiles: Array<{
+    image: string;
+    title: string;
+    text: string;
+    category: string;
+  }> = [
+    {
+      image: `${ART}hero-saree.svg`,
+      title: 'Saree Collection',
+      text: 'Daily wear, party wear and wedding sarees',
+      category: 'Saree',
+    },
+    {
+      image: `${ART}hero-kurta.svg`,
+      title: "Men's Ethnic Collection",
+      text: 'Kurtas, dhotis and wedding sets',
+      category: 'Men',
     },
   ];
 
@@ -169,6 +250,8 @@ export class Landing implements OnInit, OnDestroy {
     private readonly metalService: MetalService,
     private readonly jewelleryService: JewelleryService,
     private readonly cd: ChangeDetectorRef,
+    private readonly orderService: OrderService,
+    private readonly authState: AuthStateService,
   ) {}
 
   /**
@@ -222,8 +305,13 @@ export class Landing implements OnInit, OnDestroy {
       }): void => {
         this.apiCategories = res.categories;
         this.flatCategories = this.flattenCategories(res.categories);
+        if (res.categories.length > 0) {
+          this.navCategories = res.categories.map((c: CategoryResponse): string => c.name);
+        }
         this.activeMetalRates = res.rates.filter((r: MetalRateResponse): boolean => !r.effectiveToUtc);
-        this.jewelleryItems = res.jewellery?.items ?? [];
+        this.jewelleryItems = (res.jewellery?.items ?? []).filter(
+          (item: JewelleryItemResponse): boolean => !this.orderService.isOrdered(item.barcode),
+        );
 
         if (res.products && res.products.length > 0) {
           this.isLiveApiCatalog = true;
@@ -258,13 +346,13 @@ export class Landing implements OnInit, OnDestroy {
             const variants: ProductVariantResponse[] = variantsList[idx].filter(
               (v: ProductVariantResponse): boolean => v.isActive,
             );
-            const primaryVariant: ProductVariantResponse | undefined = variants[0] ?? variantsList[idx][0];
-            const imgPair: { primary: string; secondary: string } =
-              FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
+            const primaryVariant: ProductVariantResponse | undefined =
+              variants.find((v: ProductVariantResponse): boolean => v.price > 0) ?? variants[0];
             const primaryCategory: string =
               p.categories && p.categories.length > 0
                 ? p.categories[0].name
                 : PRODUCT_TYPE_LABELS[p.productType] || 'Collection';
+            const image: string = this.placeholderImage(`${p.name} ${primaryCategory}`, idx);
 
             return {
               id: p.id.toString(),
@@ -272,12 +360,12 @@ export class Landing implements OnInit, OnDestroy {
               category: primaryCategory,
               brand: p.brand || 'NK Fashions',
               price: primaryVariant?.price ?? 0,
-              currencyCode: 'AUD',
+              currencyCode: STORE_CURRENCY,
               sku: primaryVariant?.sku ?? p.slug,
               rating: 5,
               reviewCount: variants.length > 0 ? variants.length * 4 : 8,
-              primaryImage: imgPair.primary,
-              secondaryImage: imgPair.secondary,
+              primaryImage: image,
+              secondaryImage: image,
               description: p.description || 'Crafted with NK Fashions heritage standards.',
               productType: p.productType,
               categoryIds: p.categories.map((c: { id: number }): number => c.id),
@@ -289,7 +377,7 @@ export class Landing implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (mapped: Product[]): void => {
-          this.products = mapped;
+          this.setProducts(mapped);
           this.catalogLoading = false;
           this.cd.detectChanges();
         },
@@ -306,7 +394,7 @@ export class Landing implements OnInit, OnDestroy {
   private loadFallbackProducts(): void {
     this.http.get<Product[]>('/assets/data/products.json').subscribe({
       next: (data: Product[]): void => {
-        this.products = data;
+        this.setProducts(data);
         this.catalogLoading = false;
         this.cd.detectChanges();
       },
@@ -316,6 +404,58 @@ export class Landing implements OnInit, OnDestroy {
         this.cd.detectChanges();
       },
     });
+  }
+
+  /**
+   * Stores the catalogue and groups it into one collection per category.
+   *
+   * @param products Products to show.
+   */
+  private setProducts(products: Product[]): void {
+    this.products = products;
+    const groups: Map<string, Product[]> = new Map();
+    for (const product of products) {
+      groups.set(product.category, [...(groups.get(product.category) ?? []), product]);
+    }
+    this.collections = [...groups].map(
+      ([name, items]: [string, Product[]]): ProductCollection => ({
+        name,
+        products: items.slice(0, COLLECTION_SIZE),
+      }),
+    );
+  }
+
+  /**
+   * Picks placeholder artwork that suits a product.
+   *
+   * @param text Product name and category.
+   * @param index Varies the artwork between similar products.
+   * @returns Image path.
+   */
+  private placeholderImage(text: string, index: number): string {
+    const images: string[] =
+      PRODUCT_ART.find((art: { match: RegExp }): boolean => art.match.test(text))?.images ?? [];
+    return `${ART}${images[index % images.length]}.svg`;
+  }
+
+  /**
+   * Picks placeholder artwork for a tracked jewellery item.
+   *
+   * @param id Jewellery item identifier.
+   * @returns Image path.
+   */
+  public jewelleryImage(id: number): string {
+    return `${ART}${JEWELLERY_ART[id % JEWELLERY_ART.length]}.svg`;
+  }
+
+  /**
+   * Currency of a product's price.
+   *
+   * @param product The product.
+   * @returns Currency code. Australian dollars unless the product names another.
+   */
+  public currencyOf(product: Product): string {
+    return product.currencyCode ?? STORE_CURRENCY;
   }
 
   /**
@@ -336,12 +476,44 @@ export class Landing implements OnInit, OnDestroy {
   }
 
   /**
-   * Sets the active product filter category.
+   * Whether the catalogue shows filtered results instead of the collections.
    *
-   * @param category The name of the category to filter by.
+   * @returns `true` when a category, type or search is active.
    */
-  public selectCategory(category: string): void {
-    this.selectedCategory = category;
+  public get isFiltered(): boolean {
+    return (
+      this.selectedCategory !== 'All' ||
+      this.selectedProductType !== null ||
+      this.searchQuery.trim().length > 0
+    );
+  }
+
+  /**
+   * Clears the category, type and search filters.
+   */
+  public clearFilters(): void {
+    this.selectedCategory = 'All';
+    this.selectedProductType = null;
+    this.searchQuery = String();
+  }
+
+  /**
+   * Clears the filters and returns to the top of the page.
+   */
+  public goHome(): void {
+    this.clearFilters();
+    this.showMobileMenu = false;
+    this.scrollTo('page-top');
+  }
+
+  /**
+   * Shows or hides the search field, clearing the search when it closes.
+   */
+  public toggleSearch(): void {
+    this.showSearch = !this.showSearch;
+    this.searchQuery = String();
+    this.cd.detectChanges();
+    document.getElementById('store-search')?.focus();
   }
 
   /**
@@ -360,11 +532,13 @@ export class Landing implements OnInit, OnDestroy {
    */
   public getFilteredProducts(): Product[] {
     const query: string = this.searchQuery.trim().toLowerCase();
+    const categoryIds: number[] = this.selectedCategoryIds();
 
     return this.products.filter((p: Product): boolean => {
       const matchesCategory: boolean =
         this.selectedCategory === 'All' ||
-        p.category.toLowerCase().includes(this.selectedCategory.toLowerCase());
+        this.hasWord(p.category, this.selectedCategory) ||
+        (p.categoryIds ?? []).some((id: number): boolean => categoryIds.includes(id));
 
       const matchesType: boolean =
         this.selectedProductType === null ||
@@ -381,6 +555,33 @@ export class Landing implements OnInit, OnDestroy {
 
       return matchesCategory && matchesType && matchesQuery;
     });
+  }
+
+  /**
+   * Checks whether a word in the text starts with the given term, so "Saree"
+   * finds "Sarees" but "Men" doesn't find "Women".
+   *
+   * @param text Text to look in.
+   * @param term Term to look for.
+   * @returns `true` if found.
+   */
+  private hasWord(text: string, term: string): boolean {
+    return ` ${text.toLowerCase()}`.includes(` ${term.toLowerCase()}`);
+  }
+
+  /**
+   * IDs of the selected category and everything below it, so that choosing a
+   * parent category also finds products filed under its subcategories.
+   *
+   * @returns Category IDs, or an empty list if the API doesn't know the category.
+   */
+  private selectedCategoryIds(): number[] {
+    const selected: CategoryResponse | undefined = this.flatCategories.find(
+      (c: CategoryResponse): boolean => c.name === this.selectedCategory,
+    );
+    return selected
+      ? this.flattenCategories([selected]).map((c: CategoryResponse): number => c.id)
+      : [];
   }
 
   /**
@@ -408,14 +609,6 @@ export class Landing implements OnInit, OnDestroy {
    */
   public nextHeroSlide(): void {
     this.activeHeroSlide = (this.activeHeroSlide + 1) % this.heroSlides.length;
-  }
-
-  /**
-   * Changes the active hero carousel slide to the previous one.
-   */
-  public prevHeroSlide(): void {
-    this.activeHeroSlide =
-      (this.activeHeroSlide - 1 + this.heroSlides.length) % this.heroSlides.length;
   }
 
   /**
@@ -447,11 +640,13 @@ export class Landing implements OnInit, OnDestroy {
    * @param product The product catalog item to add.
    */
   public addToCart(product: Product): void {
+    if (!(product.price > 0) || this.placingOrder) return;
+    this.placedOrders = [];
     const existing: CartItem | undefined = this.cartItems.find(
       (item: CartItem): boolean => item.product.id === product.id,
     );
     if (existing) {
-      existing.quantity += 1;
+      if (!product.isUnique) existing.quantity += 1;
     } else {
       this.cartItems.push({ product, quantity: 1 });
     }
@@ -474,10 +669,11 @@ export class Landing implements OnInit, OnDestroy {
       sku: item.barcode,
       rating: 5,
       reviewCount: 1,
-      primaryImage: '/assets/images/logo.png',
-      secondaryImage: '/assets/images/head_offices.png',
+      primaryImage: this.jewelleryImage(item.id),
+      secondaryImage: this.jewelleryImage(item.id),
       description: `Gross ${item.grossWeightGrams}g / Net ${item.netMetalWeightGrams}g`,
       productType: ProductType.Jewellery,
+      isUnique: true,
     };
     this.addToCart(product);
   }
@@ -503,7 +699,7 @@ export class Landing implements OnInit, OnDestroy {
     const item: CartItem | undefined = this.cartItems.find(
       (i: CartItem): boolean => i.product.id === productId,
     );
-    if (item) {
+    if (item && !(change > 0 && item.product.isUnique)) {
       item.quantity += change;
       if (item.quantity <= 0) {
         this.removeFromCart(productId);
@@ -512,15 +708,94 @@ export class Landing implements OnInit, OnDestroy {
   }
 
   /**
-   * Calculates the total cost of all products currently in the shopping cart.
+   * Adds up the bag. Amounts in different currencies are never added together.
    *
-   * @returns The total cart value.
+   * @returns One total for each currency in the bag.
    */
-  public getCartTotal(): number {
-    return this.cartItems.reduce(
-      (acc: number, item: CartItem): number => acc + item.product.price * item.quantity,
-      0,
+  public getCartTotals(): CartTotal[] {
+    const totals: CartTotal[] = [];
+    for (const item of this.cartItems) {
+      const currency: string = this.currencyOf(item.product);
+      let total: CartTotal | undefined = totals.find((t: CartTotal): boolean => t.currency === currency);
+      if (!total) {
+        total = { currency, amount: 0 };
+        totals.push(total);
+      }
+      total.amount = toMoney(total.amount + item.product.price * item.quantity);
+    }
+    return totals;
+  }
+
+  /**
+   * Opens the delivery form with the signed-in customer's name.
+   */
+  public startCheckout(): void {
+    this.checkoutError = null;
+    this.showCheckout = true;
+    if (!this.delivery.name && this.authState.role === 'customer') {
+      this.delivery.name = this.authState.get()?.user_name ?? String();
+    }
+  }
+
+  /**
+   * Places the order, split into one order for each currency in the bag.
+   */
+  public placeOrder(): void {
+    if (this.placingOrder || !this.canOrder || this.cartItems.length === 0) return;
+
+    const delivery: DeliveryDetails = {
+      name: this.delivery.name.trim(),
+      phone: this.delivery.phone.trim(),
+      address: this.delivery.address.trim(),
+    };
+    if (!delivery.name || !delivery.address || !/^\+?[\d\s()-]{7,20}$/.test(delivery.phone)) {
+      this.checkoutError = 'Enter your name, a valid phone number and your address.';
+      return;
+    }
+
+    const loginId: string | null =
+      this.authState.role === 'customer' ? (this.authState.get()?.login_id ?? null) : null;
+    const orders: Array<Observable<ShopOrder>> = this.getCartTotals().map(
+      (total: CartTotal): Observable<ShopOrder> => {
+        const order: NewShopOrder = {
+          loginId,
+          delivery,
+          currency: total.currency,
+          items: this.cartItems
+            .filter((item: CartItem): boolean => this.currencyOf(item.product) === total.currency)
+            .map((item: CartItem) => ({
+              name: item.product.name,
+              qty: item.quantity,
+              price: item.product.price,
+              sku: item.product.sku ?? item.product.id,
+            })),
+        };
+        return this.orderService.place(order);
+      },
     );
+
+    this.placingOrder = true;
+    this.checkoutError = null;
+    concat(...orders)
+      .pipe(toArray())
+      .subscribe({
+        next: (placed: ShopOrder[]): void => {
+          this.placedOrders = placed;
+          this.placingOrder = false;
+          this.showCheckout = false;
+          this.cartItems = [];
+          this.jewelleryItems = this.jewelleryItems.filter(
+            (item: JewelleryItemResponse): boolean => !this.orderService.isOrdered(item.barcode),
+          );
+          this.cd.detectChanges();
+        },
+        error: (err: unknown): void => {
+          console.error('[Landing] Could not place the order:', err);
+          this.placingOrder = false;
+          this.checkoutError = 'Your order could not be placed. Please try again.';
+          this.cd.detectChanges();
+        },
+      });
   }
 
   /**
@@ -540,26 +815,32 @@ export class Landing implements OnInit, OnDestroy {
    */
   public clearCart(): void {
     this.cartItems = [];
+    this.showCheckout = false;
   }
 
   /**
-   * Sets category filter and scrolls smoothly to the catalog section.
+   * Shows one category's products and scrolls to them.
    *
-   * @param category The selected product category name.
+   * @param category The selected category name.
    */
   public selectCategoryAndScroll(category: string): void {
-    this.selectedCategory = category;
-    this.scrollToCatalog();
+    this.clearFilters();
+    this.selectedCategory =
+      this.navCategories.find((name: string): boolean => name === category) ??
+      this.navCategories.find((name: string): boolean => this.hasWord(name, category)) ??
+      category;
+    this.showMobileMenu = false;
+    this.cd.detectChanges();
+    this.scrollTo('products-catalog');
   }
 
   /**
-   * Scrolls smoothly to the bestselling catalog section.
+   * Scrolls smoothly to a section of the page.
+   *
+   * @param id The section's element ID.
    */
-  public scrollToCatalog(): void {
-    const el: HTMLElement | null = document.getElementById('products-catalog');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  public scrollTo(id: string): void {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /**
@@ -589,15 +870,14 @@ export class Landing implements OnInit, OnDestroy {
     }
     this.newsletterError = null;
 
-    const email: string = this.newsletterEmail.trim();
+    const email: string = (this.newsletterEmail ?? String()).trim();
     if (!email || !email.includes('@') || !email.includes('.')) {
       this.newsletterError = 'Please enter a valid email address.';
       return;
     }
 
     this.newsletterSuccess = true;
-    this.newsletterEmail = ' ';
-    this.newsletterEmail = this.newsletterEmail.trim();
+    this.newsletterEmail = null;
 
     setTimeout((): void => {
       this.newsletterSuccess = false;

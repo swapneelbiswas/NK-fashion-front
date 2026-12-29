@@ -33,5 +33,8 @@ const config: Record<Target, EnvConfig> = {
 
 export const environment: Environment = {
   production: false,
+  // Set to false once the backend's /api/Auth endpoints are ready.
+  mock_auth: true,
+  mock_data: true,
   ...config[target],
 };

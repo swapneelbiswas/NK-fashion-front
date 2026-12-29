@@ -5,7 +5,11 @@
     <title>NK Fashions — Luxury Ethnic Boutique</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="apple-touch-icon" href="assets/icons/app/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#2f5d50" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -28,7 +32,7 @@
         align-items: center;
         justify-content: center;
         z-index: 9999;
-        background: #1b363c;
+        background: #2f5d50;
       }
 
       .app-boot-loader-spinner {
@@ -36,8 +40,8 @@
         width: 70px;
         height: 70px;
         border-radius: 50%;
-        border: 3px solid rgba(212, 175, 55, 0.15);
-        border-top-color: #d4af37;
+        border: 3px solid rgba(224, 165, 38, 0.15);
+        border-top-color: #e0a526;
         animation: app-boot-loader-spin 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
       }
 
@@ -51,14 +55,14 @@
       .app-boot-loader-spinner::before {
         inset: 9px;
         border: 3px solid rgba(255, 255, 255, 0.12);
-        border-top-color: #e8eff1;
+        border-top-color: #f6efe4;
         animation: app-boot-loader-spin 1.2s linear infinite reverse;
       }
 
       .app-boot-loader-spinner::after {
         inset: 20px;
-        border: 2px solid rgba(212, 175, 55, 0.1);
-        border-top-color: #cca43b;
+        border: 2px solid rgba(224, 165, 38, 0.1);
+        border-top-color: #e0a526;
         animation: app-boot-loader-spin 1.6s linear infinite;
       }
 

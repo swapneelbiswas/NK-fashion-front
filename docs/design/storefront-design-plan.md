@@ -9,6 +9,9 @@ This document details the visual analysis and the step-by-step design migration 
 Dheu.in is an online fashion boutique specializing in traditional Indian ethnic wear (Sarees, Dhoti-Kurtas, and jewelry). Its website is built on Shopify using a customized version of the premium **Impulse** theme (v6.0.1). Below is the breakdown of its core styling and layout components:
 
 ### A. Color Palette
+
+> **Current palette (Australia):** "Eucalyptus & Wattle": green `#2F5D50`, wattle gold `#E0A526` (lines and details, never text on white), terracotta `#A8452C` for calls to action, sand `#F6EFE4`, text `#1F2A27`. The values are set in `src/app/styles/theme.scss`. The colours below describe the original Dheu.in reference.
+
 - **Primary Accent/Theme Color**: Deep Crimson/Maroon (`#700404`). This color represents Bengali tradition and gives the boutique its primary brand identity. It is used for announcement banners, primary headers, button fills, and key icons.
 - **Secondary/Luxury Highlight Color**: Soft Gold/Ochre (`#C1A561` / `#6c5209`). This color represents luxury, matching the gold borders of ethnic garments. It is used for discount flags, star ratings, prices, active menu highlights, and hover text.
 - **Background Tones**: Pure white (`#ffffff`) for page backgrounds, very light off-white/gray (`#f9fafb`) for grid sections, and light cream for subtle section blocks.
@@ -40,8 +43,8 @@ Dheu.in is an online fashion boutique specializing in traditional Indian ethnic 
 We will adapt these design elements directly into our Angular public landing page component and global styling layer.
 
 ### Phase 2.1: Loading Fonts & Setting Up Style Tokens
-- **Google Fonts Import**: Load `Tenor Sans` and `Outfit` inside [index.html](file:///i:/swap/project%20template/angular%20frontend/src/index.html).
-- **CSS Variable Definitions**: Add boutique custom tokens in [styles.scss](file:///i:/swap/project%20template/angular%20frontend/src/styles.scss):
+- **Google Fonts Import**: Load `Tenor Sans` and `Outfit` inside [index.html](../../src/index.html).
+- **CSS Variable Definitions**: Add boutique custom tokens in [styles.scss](../../src/styles.scss):
   ```scss
   :root {
     --boutique-primary: #700404;      /* Deep Maroon */

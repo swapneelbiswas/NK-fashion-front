@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateChild, Route, Router, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivate, Route, Router, UrlTree } from '@angular/router';
 import { map, Observable } from 'rxjs';
 import { AuthState } from '@services/auth/auth-role';
 import { AuthStateService } from '@services/auth/auth-state';
@@ -18,15 +18,15 @@ const ROLE_SEGMENT: Record<string, string> = {
 
 
 /**
- * Guard that enforces page-level access control on child routes.
+ * Guard that enforces page-level access control on portal routes.
  *
- * Each child route declares a `data.page` key. If the authenticated user's
+ * Each portal route declares a `data.page` key. If the authenticated user's
  * `allowedPages` does not include that key, they are redirected to the
  * first page under their role that they ARE allowed to see. Routes
  * without `data.page` are always accessible.
  */
 @Injectable({ providedIn: 'root' })
-export class PageGuard implements CanActivateChild {
+export class PageGuard implements CanActivate {
   constructor(
     private authState: AuthStateService,
     private router: Router,
@@ -36,23 +36,21 @@ export class PageGuard implements CanActivateChild {
    * Waits for the startup auth check before deciding, so a not-yet-loaded
    * session isn't mistaken for a signed-out one.
    *
-   * @param childRoute - The child route being activated.
+   * @param route - The route being activated.
    * @returns `true` if the page is allowed, otherwise a `UrlTree` redirect.
    */
-  canActivateChild(
-    childRoute: ActivatedRouteSnapshot,
-  ): Observable<boolean | UrlTree> {
+  canActivate(route: ActivatedRouteSnapshot): Observable<boolean | UrlTree> {
     return this.authState
       .whenReady()
-      .pipe(map(() => this.decide(childRoute)));
+      .pipe(map(() => this.decide(route)));
   }
 
   /**
-   * @param childRoute - The child route being activated.
+   * @param route - The route being activated.
    * @returns `true` if the page is allowed, otherwise a `UrlTree` redirect.
    */
-  private decide(childRoute: ActivatedRouteSnapshot): boolean | UrlTree {
-    const page: string | undefined = childRoute.data['page'];
+  private decide(route: ActivatedRouteSnapshot): boolean | UrlTree {
+    const page: string | undefined = route.data['page'];
 
     // No page restriction declared — always allow
     if (!page) return true;

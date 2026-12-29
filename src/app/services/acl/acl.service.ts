@@ -1,7 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, catchError, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { BehaviorSubject, catchError, map, Observable, of, tap, timeout } from 'rxjs';
 import { AclNavigationItem, RoleAclConfig, RootAclConfig } from '@models/acl.model';
+
+/** Longest that app startup waits for acl.json. */
+const ACL_TIMEOUT_MS: number = 3000;
 
 const FALLBACK_ACL: RootAclConfig = {
   version: '1.0.0',
@@ -15,7 +18,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/admin/summary',
       loginTitle: 'System Admin Control Room',
       loginSubtitle: 'Enter administrative credentials for system governance and branch oversight',
-      loginImage: '/assets/images/head_offices_admin.webp',
+      loginImage: '/assets/images/store/hero-saree.svg',
       allowedPages: [
         'summary-list',
         'branch-list',
@@ -68,7 +71,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/manager/summary',
       loginTitle: 'Store Manager Operations Portal',
       loginSubtitle: 'Access regional store inventory, transfers, and cashier action oversight',
-      loginImage: '/assets/images/head_office_leader.webp',
+      loginImage: '/assets/images/store/hero-kurta.svg',
       allowedPages: [
         'summary-list',
         'completed-distribution-list',
@@ -108,7 +111,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/cashier/terminal',
       loginTitle: 'POS Cashier Terminal',
       loginSubtitle: 'Retail store checkout register, barcode scanner, and split billing',
-      loginImage: '/assets/images/admin_staff.webp',
+      loginImage: '/assets/images/store/hero-couple.svg',
       allowedPages: [
         'delivery-request-list',
         'completed-distribution-list',
@@ -143,7 +146,7 @@ const FALLBACK_ACL: RootAclConfig = {
       defaultRoute: '/customer/portal',
       loginTitle: 'Customer Boutique Lounge',
       loginSubtitle: 'Track your orders, saved wishlists, and boutique membership benefits',
-      loginImage: '/assets/images/hospital_staff.png',
+      loginImage: '/assets/images/store/hero-couple.svg',
       allowedPages: [
         'after-delivery-list',
         'user-list',
@@ -164,8 +167,9 @@ const FALLBACK_ACL: RootAclConfig = {
       },
       navigation: [
         { label: 'My Orders & Tracking', route: '/customer/portal', page: 'after-delivery-list', icon: 'fa-box-open' },
-        { label: 'Saved Wishlist', route: '/customer/portal', page: 'option-list', icon: 'fa-heart' },
-        { label: 'Address Book', route: '/customer/portal', page: 'invoice-confirmation-list', icon: 'fa-address-book' },
+        { label: 'Saved Wishlist', route: '/customer/option-list', page: 'option-list', icon: 'fa-heart' },
+        { label: 'Address Book', route: '/customer/invoice-confirmation-list', page: 'invoice-confirmation-list', icon: 'fa-address-book' },
+        { label: 'Back to Shop', route: '/landing', page: 'after-delivery-list', icon: 'fa-store' },
       ],
     },
   },
@@ -185,17 +189,17 @@ export class AclService {
   private cachedAcl: RootAclConfig = FALLBACK_ACL;
   private aclSubject$ = new BehaviorSubject<RootAclConfig>(FALLBACK_ACL);
 
-  constructor(private http: HttpClient) {
-    this.loadAcl();
-  }
+  constructor(private http: HttpClient) {}
 
   /**
-   * Loads ACL from JSON static asset file.
+   * Loads ACL from JSON static asset file. Called once at startup; the built-in
+   * ACL is kept if the file is missing or slow.
    *
    * @returns Observable of the root ACL configuration.
    */
   public loadAcl(): Observable<RootAclConfig> {
     return this.http.get<RootAclConfig>(this.ACL_PATH).pipe(
+      timeout(ACL_TIMEOUT_MS),
       tap((acl: RootAclConfig): void => {
         if (acl && acl.roles) {
           this.cachedAcl = acl;
@@ -206,7 +210,6 @@ export class AclService {
         console.warn('[AclService] Could not load static acl.json, using fallback ACL:', err);
         return of(this.cachedAcl);
       }),
-      shareReplay(1),
     );
   }
 

@@ -1,6 +1,6 @@
 /**
  * NK Fashion API v1 TypeScript Models & Enums
- * Derived from docs/API DOCS/openapi.json (OpenAPI 3.0.3).
+ * Derived from docs/api/openapi.json (OpenAPI 3.0.3).
  */
 
 /**
@@ -8,6 +8,29 @@
  */
 export interface ErrorMessage {
   message: string;
+}
+
+/**
+ * Payload for signing in (POST /api/Auth/login).
+ */
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+/**
+ * Payload for renewing an expired access token (POST /api/Auth/refresh).
+ */
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
+/**
+ * Token pair returned by both /api/Auth/login and /api/Auth/refresh.
+ */
+export interface AuthTokenResponse {
+  accessToken: string;
+  refreshToken: string;
 }
 
 /**

@@ -8,19 +8,9 @@
       <span>{{ toastMessage }}</span>
     </div>
 
-    <header class="portal-header">
-      <div class="header-title">
-        <h1>Customer Account Hub</h1>
-        <span class="subtext">Loyalty ID: <strong>{{ loyaltyId }}</strong> · <span class="tier-pill">{{ loyaltyTier }} Tier Member</span> ({{ loyaltyPoints }} Points)</span>
-      </div>
-      <div class="admin-profile">
-        <span class="avatar-tag">SR</span>
-        <div class="profile-details">
-          <span class="username">{{ customerName }}</span>
-          <span class="role">Verified Club Client</span>
-        </div>
-      </div>
-    </header>
+    <app-portal-header heading="My Account" roleLabel="Customer">
+      Loyalty ID: <strong>{{ loyaltyId }}</strong> · <span class="tier-pill">{{ loyaltyTier }} Tier Member</span> ({{ loyaltyPoints }} Points)
+    </app-portal-header>
     
     <!-- Tab Selectors Bar -->
     <nav class="portal-tabs">
@@ -55,6 +45,7 @@
         </div>
         
         <div class="orders-cards-list">
+          <p *ngIf="orders.length === 0">You have no orders yet.</p>
           <div class="order-card" *ngFor="let order of orders">
             <div class="order-card-header">
               <div class="order-header-meta">
@@ -62,7 +53,7 @@
                 <span class="order-date">Placed on {{ order.date }}</span>
               </div>
               <div class="order-header-right">
-                <span class="order-total">₹{{ order.total | number }}</span>
+                <span class="order-total">{{ order.total | money: order.currency }}</span>
                 <span class="status-indicator" 
                       [class.processing]="order.status === 'Confirmed'"
                       [class.shipped]="order.status === 'Dispatched'"
@@ -102,7 +93,7 @@
                   {{ it.name }} (x{{ it.qty }})
                 </span>
               </div>
-              <div class="order-courier-meta">
+              <div class="order-courier-meta" *ngIf="order.courier">
                 <span>Courier: <strong>{{ order.courier }}</strong></span>
                 <span class="tracking-code">AWB: {{ order.trackingNumber }}</span>
               </div>
@@ -163,7 +154,7 @@
             <div class="wishlist-info">
               <span class="category-tag">{{ item.category }}</span>
               <h4>{{ item.name }}</h4>
-              <div class="wishlist-price">₹{{ item.price | number }}</div>
+              <div class="wishlist-price">{{ item.price | money }}</div>
               <button class="btn-move-cart" (click)="moveToCart(item)">
                 <i class="material-icons">shopping_bag</i> Add to Bag
               </button>
@@ -190,7 +181,7 @@
           <div class="loyalty-left">
             <span class="tier-label">{{ loyaltyTier }} Tier Member</span>
             <div class="points-val">{{ loyaltyPoints }} <span>Reward Points</span></div>
-            <p class="points-worth">Redeemable Value: <strong>₹{{ loyaltyPoints }}</strong> on your next purchase</p>
+            <p class="points-worth">Redeemable Value: <strong>{{ loyaltyPoints * pointValue | money }}</strong> on your next purchase</p>
           </div>
           <div class="loyalty-perks">
             <h4>Your Member Privileges:</h4>

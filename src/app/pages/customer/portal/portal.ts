@@ -1,20 +1,15 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Data, RouterModule } from '@angular/router';
+import { ShopOrder } from '@models/order.model';
+import { AuthStateService } from '@services/auth/auth-state';
+import { OrderService } from '@services/order/order.service';
+import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { LOYALTY_POINT_VALUE, MoneyPipe } from '@utils/money';
 
-export interface CustomerOrderItem {
-  id: string;
-  orderNumber: string;
-  items: { name: string; qty: number; price: number; sku: string }[];
-  total: number;
-  status: 'Placed' | 'Confirmed' | 'Dispatched' | 'Delivered';
-  stepIndex: number; // 1: Placed, 2: Confirmed, 3: Dispatched, 4: Delivered
-  courier: string;
-  trackingNumber: string;
-  date: string;
-}
+export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty';
 
 export interface AddressItem {
   id: string;
@@ -46,6 +41,12 @@ export interface LoyaltyLedgerItem {
   date: string;
 }
 
+/** Tab each page key opens; any other page opens the first tab. */
+const PAGE_TABS: Record<string, CustomerTab> = {
+  'option-list': 'wishlist',
+  'invoice-confirmation-list': 'addresses',
+};
+
 /**
  * Customer Portal component.
  * Allows registered buyers to track order delivery timelines, manage address listings,
@@ -54,48 +55,22 @@ export interface LoyaltyLedgerItem {
 @Component({
   selector: 'app-customer-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './portal.html',
   styleUrls: ['./portal.scss'],
 })
-export class CustomerPortal {
-  public activeTab: 'orders' | 'addresses' | 'wishlist' | 'loyalty' = 'orders';
+export class CustomerPortal implements OnInit {
+  public activeTab: CustomerTab = 'orders';
   public customerName = 'Siddharth Roy';
   public loyaltyId = 'NK-CUST-102';
   public loyaltyTier: 'Silver' | 'Gold' | 'Platinum' = 'Gold';
   public loyaltyPoints = 450;
+  /** Dollars that one point is worth. */
+  public readonly pointValue: number = LOYALTY_POINT_VALUE;
   public toastMessage: string | null = null;
 
   // Orders
-  public orders: CustomerOrderItem[] = [
-    {
-      id: '1',
-      orderNumber: 'NF-2026-8809',
-      items: [
-        { name: 'Dheu Exclusive Signature Hakoba Saree', qty: 1, price: 3850, sku: 'NF-SAR-001' },
-        { name: 'Single Jersey Knitted Cotton Polo', qty: 1, price: 1250, sku: 'NF-POLO-72591' }
-      ],
-      total: 5100,
-      status: 'Dispatched',
-      stepIndex: 3,
-      courier: 'Blue Dart Express',
-      trackingNumber: 'BLUEDART-8829101',
-      date: '2026-08-28'
-    },
-    {
-      id: '2',
-      orderNumber: 'NF-2026-8711',
-      items: [
-        { name: 'Exclusive Gorod Silk Festive Saree', qty: 1, price: 5600, sku: 'NF-SAR-002' }
-      ],
-      total: 5600,
-      status: 'Delivered',
-      stepIndex: 4,
-      courier: 'DHL Express',
-      trackingNumber: 'DHL-3971290',
-      date: '2026-08-15'
-    }
-  ];
+  public orders: ShopOrder[] = [];
 
   // Addresses
   public addresses: AddressItem[] = [
@@ -105,8 +80,8 @@ export class CustomerPortal {
 
   // Wishlist
   public wishlistItems: WishlistItem[] = [
-    { id: '1', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 2950, image: '/assets/images/hospital_staff.png', inStock: true },
-    { id: '2', name: 'Lal Sada Bengali Couple Matching Set', sku: 'NF-COP-001', category: 'Couples', price: 6400, image: '/assets/images/staff.png', inStock: true }
+    { id: '1', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 149, image: '/assets/images/store/kurta-silk.svg', inStock: true },
+    { id: '2', name: 'Lal Sada Bengali Couple Matching Set', sku: 'NF-COP-001', category: 'Couples', price: 329, image: '/assets/images/store/couple-red.svg', inStock: true }
   ];
 
   // Loyalty Ledger
@@ -120,13 +95,36 @@ export class CustomerPortal {
   public showAddAddress = false;
   public newAddress: AddressItem = { id: String(), label: String(), recipientName: String(), phone: String(), postalCode: String(), prefecture: 'West Bengal', city: 'Kolkata', street: String(), isDefault: false };
 
-  constructor() {}
+  constructor(
+    private readonly route: ActivatedRoute,
+    private readonly cd: ChangeDetectorRef,
+    private readonly authState: AuthStateService,
+    private readonly orderService: OrderService,
+  ) {}
+
+  /**
+   * Opens the tab that belongs to the current route and loads the customer's orders.
+   */
+  public ngOnInit(): void {
+    this.route.data.subscribe((data: Data): void => {
+      this.switchTab(PAGE_TABS[data['page']] ?? 'orders');
+      this.cd.markForCheck();
+    });
+
+    const loginId: string | undefined = this.authState.get()?.login_id;
+    if (loginId) {
+      this.orderService.getOrders(loginId).subscribe((orders: ShopOrder[]): void => {
+        this.orders = orders;
+        this.cd.detectChanges();
+      });
+    }
+  }
 
   /**
    * Switches the active tab view.
    * @param tab Target tab.
    */
-  public switchTab(tab: 'orders' | 'addresses' | 'wishlist' | 'loyalty'): void {
+  public switchTab(tab: CustomerTab): void {
     this.activeTab = tab;
   }
 

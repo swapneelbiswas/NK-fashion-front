@@ -127,3 +127,12 @@ export const DELIVERY_SECTION_KEYS: Record<DeliveryType, string> = {
 
 export type DeliverySectionKey =
   (typeof DELIVERY_SECTION_KEYS)[keyof typeof DELIVERY_SECTION_KEYS];
+
+/**
+ * Store details printed on POS receipts.
+ * TODO: replace both placeholders. A tax invoice must show the real ABN.
+ */
+export const RECEIPT_STORE: { address: string; abn: string } = {
+  address: '[Store address to be added]',
+  abn: '[to be added]',
+};

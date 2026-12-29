@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { catchError, forkJoin, Observable, of } from 'rxjs';
+import { catchError, defaultIfEmpty, forkJoin, map, Observable, of } from 'rxjs';
+import { environment } from '@env/environment';
+import { DemoUser } from '@models/demo-user.model';
 import {
   JewelleryItemResponse,
   JewelleryItemStatus,
@@ -11,70 +13,41 @@ import {
   ProductResponse,
   ProductVariantResponse,
 } from '@models/nk-fashion.model';
+import {
+  CashFloatEntry,
+  CompletedSaleItem,
+  ParkedOrder,
+  PosProduct,
+  PosRecords,
+  PosSeed,
+  RegisterItem,
+  ReturnItemRecord,
+} from '@models/pos.model';
+import { DemoUserService } from '@services/auth/demo-user.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
+import { PosDataService } from '@services/pos/pos-data.service';
 import { ProductService } from '@services/product/product.service';
+import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
-
-export interface PosProduct {
-  id: string;
-  name: string;
-  sku: string;
-  category: string;
-  price: number;
-  stock: number;
-  warehouseStock: number;
-  mumbaiStock: number;
-  jewelleryItemId?: number;
-}
-
-export interface RegisterItem {
-  product: PosProduct;
-  quantity: number;
-  discount: number;
-}
-
-export interface ParkedOrder {
-  id: string;
-  customerName: string;
-  items: RegisterItem[];
-  subtotal: number;
-  parkedAt: string;
-}
-
-export interface CompletedSaleItem {
-  id: string;
-  invoice: string;
-  customerName: string;
-  total: number;
-  paymentMethod: string;
-  items: RegisterItem[];
-  taxAmount: number;
-  timestamp: string;
-}
-
-export interface ReturnItemRecord {
-  id: string;
-  returnId: string;
-  originalInvoice: string;
-  customerName: string;
-  productName: string;
-  sku: string;
-  quantity: number;
-  refundAmount: number;
-  reason: string;
-  refundType: 'Store Credit Voucher' | 'Original Payment';
-  timestamp: string;
-}
-
-export interface CashFloatEntry {
-  id: string;
-  type: 'CASH_IN' | 'CASH_OUT';
-  amount: number;
-  reason: string;
-  timestamp: string;
-}
+import { RECEIPT_STORE } from '@utils/constants';
+import { formatMoney, GST_PERCENT, includedGst, LOYALTY_POINT_VALUE, MoneyPipe, STORE_CURRENCY, toMoney } from '@utils/money';
 
 export type CashierTab = 'terminal' | 'parked' | 'history' | 'returns' | 'catalog' | 'shift';
+
+/**
+ * Next document number of this year, such as INV-2026-0090.
+ *
+ * @param prefix Document type.
+ * @param used Numbers already used.
+ * @returns A number one higher than the highest used this year.
+ */
+function nextNumber(prefix: string, used: string[]): string {
+  const start: string = `${prefix}-${new Date().getFullYear()}-`;
+  const last: number = used
+    .filter((value: string): boolean => value.startsWith(start))
+    .reduce((max: number, value: string): number => Math.max(max, Number(value.slice(start.length)) || 0), 0);
+  return start + String(last + 1).padStart(4, '0');
+}
 
 /**
  * POS Cashier Terminal component.
@@ -84,7 +57,7 @@ export type CashierTab = 'terminal' | 'parked' | 'history' | 'returns' | 'catalo
 @Component({
   selector: 'app-pos-terminal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './terminal.html',
   styleUrls: ['./terminal.scss'],
 })
@@ -93,15 +66,11 @@ export class PosTerminal implements OnInit {
   public selectedCategory: string = 'All';
 
   // Catalog for register & inventory lookup
-  public productsCatalog: PosProduct[] = [
-    { id: '1', name: 'Dheu Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 },
-    { id: '2', name: '2 States - Designer Kurta+Dhoti Set', sku: 'NF-MEN-001', category: 'Men', price: 2950, stock: 14, warehouseStock: 32, mumbaiStock: 5 },
-    { id: '3', name: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', category: 'Saree', price: 5600, stock: 8, warehouseStock: 18, mumbaiStock: 2 },
-    { id: '4', name: 'Lal Sada Matching Couple Set', sku: 'NF-COP-001', category: 'Couples', price: 6400, stock: 3, warehouseStock: 15, mumbaiStock: 4 },
-    { id: '5', name: 'Single Jersey Knitted Cotton Polo - Lavender Ash', sku: 'NF-POLO-72591', category: 'Polos', price: 1250, stock: 25, warehouseStock: 60, mumbaiStock: 12 },
-    { id: '6', name: 'Pure Matka Silk Handloom Saree - Ruby Red', sku: 'NF-SAR-003', category: 'Saree', price: 7200, stock: 6, warehouseStock: 14, mumbaiStock: 3 },
-    { id: '7', name: 'Royal Tussar Silk Jacquard Kurta Pajama', sku: 'NF-MEN-002', category: 'Men', price: 4200, stock: 11, warehouseStock: 20, mumbaiStock: 6 }
-  ];
+  public productsCatalog: PosProduct[] = [];
+  public catalogError: string | null = null;
+
+  /** Sales, refunds and cash movements, kept by PosDataService. */
+  private records: PosRecords;
 
   // 1. Register Checkout State
   public cartItems: RegisterItem[] = [];
@@ -109,9 +78,16 @@ export class PosTerminal implements OnInit {
   public selectedCustomer = 'Walk-in Customer';
   public couponCode = String();
   public checkoutComplete = false;
+  /** True while jewellery pieces are being marked as sold. */
+  public savingSale = false;
+  public saleError: string | null = null;
   public completedInvoice = String();
 
   // Multi-tender Payment Config
+  /** Store details on the receipt. */
+  public readonly store: typeof RECEIPT_STORE = RECEIPT_STORE;
+  /** GST rate shown next to the tax amount. */
+  public readonly gstPercent: number = GST_PERCENT;
   public paymentMethod: 'Cash' | 'Card' | 'UPI' | 'Split' = 'Cash';
   public cashTendered = 0;
   public cashSplitPaid = 0;
@@ -119,51 +95,10 @@ export class PosTerminal implements OnInit {
   public upiSplitPaid = 0;
   public loyaltyPointsToRedeem = 0;
 
-  // 2. Parked Orders
-  public parkedOrders: ParkedOrder[] = [];
-
-  // 3. Sales History
-  public salesHistory: CompletedSaleItem[] = [
-    {
-      id: '1',
-      invoice: 'INV-2026-0089',
-      customerName: 'Siddharth Roy',
-      total: 5100,
-      paymentMethod: 'Card',
-      taxAmount: 546,
-      timestamp: '2026-08-28 17:30',
-      items: [
-        { product: { id: '1', name: 'Dheu Exclusive Signature Hakoba Saree', sku: 'NF-SAR-001', category: 'Saree', price: 3850, stock: 22, warehouseStock: 45, mumbaiStock: 8 }, quantity: 1, discount: 0 },
-        { product: { id: '5', name: 'Single Jersey Knitted Cotton Polo - Lavender Ash', sku: 'NF-POLO-72591', category: 'Polos', price: 1250, stock: 25, warehouseStock: 60, mumbaiStock: 12 }, quantity: 1, discount: 0 }
-      ]
-    },
-    {
-      id: '2',
-      invoice: 'INV-2026-0088',
-      customerName: 'Walk-in Customer',
-      total: 1250,
-      paymentMethod: 'Cash',
-      taxAmount: 133,
-      timestamp: '2026-08-28 16:45',
-      items: [
-        { product: { id: '5', name: 'Single Jersey Knitted Cotton Polo - Lavender Ash', sku: 'NF-POLO-72591', category: 'Polos', price: 1250, stock: 25, warehouseStock: 60, mumbaiStock: 12 }, quantity: 1, discount: 0 }
-      ]
-    },
-    {
-      id: '3',
-      invoice: 'INV-2026-0085',
-      customerName: 'Priyal Sen',
-      total: 5600,
-      paymentMethod: 'UPI',
-      taxAmount: 600,
-      timestamp: '2026-08-28 14:10',
-      items: [
-        { product: { id: '3', name: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', category: 'Saree', price: 5600, stock: 8, warehouseStock: 18, mumbaiStock: 2 }, quantity: 1, discount: 0 }
-      ]
-    }
-  ];
-
+  // 2. Receipt
   public receiptToPrint: CompletedSaleItem | null = null;
+  /** True while showing the receipt of an earlier sale. */
+  public isReprint = false;
 
   // 4. Returns & Exchanges State
   public returnSearchInvoice = 'INV-2026-0089';
@@ -172,37 +107,17 @@ export class PosTerminal implements OnInit {
   public returnQuantity = 1;
   public returnReason = 'Size Mismatch';
   public returnRefundType: 'Store Credit Voucher' | 'Original Payment' = 'Store Credit Voucher';
-  public returnSupervisorPin = '1234';
   public enteredPin = String();
   public returnSuccessMessage: string | null = null;
-
-  public returnsHistory: ReturnItemRecord[] = [
-    {
-      id: '1',
-      returnId: 'RET-2026-012',
-      originalInvoice: 'INV-2026-0072',
-      customerName: 'Megha Mukherjee',
-      productName: 'Single Jersey Knitted Cotton Polo',
-      sku: 'NF-POLO-72591',
-      quantity: 1,
-      refundAmount: 1250,
-      reason: 'Color Preference',
-      refundType: 'Store Credit Voucher',
-      timestamp: '2026-08-27 15:20'
-    }
-  ];
+  /** True while the refund PIN is being checked. */
+  public savingReturn = false;
 
   // 5. Catalog Search State
   public catalogSearchQuery = String();
 
   // 6. Shift Drawer & Float State
-  public shiftOpeningFloat = 5000;
-  public floatEntries: CashFloatEntry[] = [
-    { id: '1', type: 'CASH_IN', amount: 2000, reason: 'Small Change Top-up (₹100/₹200 notes)', timestamp: '2026-08-28 11:30' },
-    { id: '2', type: 'CASH_OUT', amount: 350, reason: 'Store Register Thermal Paper Rolls', timestamp: '2026-08-28 14:15' }
-  ];
   public newFloatType: 'CASH_IN' | 'CASH_OUT' = 'CASH_IN';
-  public newFloatAmount = 1000;
+  public newFloatAmount = 50;
   public newFloatReason = 'Change Top-up';
 
   constructor(
@@ -210,7 +125,51 @@ export class PosTerminal implements OnInit {
     private readonly productService: ProductService,
     private readonly jewelleryService: JewelleryService,
     private readonly cd: ChangeDetectorRef,
-  ) {}
+    private readonly posData: PosDataService,
+    private readonly demoUsers: DemoUserService,
+  ) {
+    this.records = this.posData.current();
+  }
+
+  /**
+   * Sales waiting to be resumed.
+   * @returns Parked orders, oldest first.
+   */
+  public get parkedOrders(): ParkedOrder[] {
+    return this.records.parkedOrders;
+  }
+
+  /**
+   * Completed sales.
+   * @returns Sales, newest first.
+   */
+  public get salesHistory(): CompletedSaleItem[] {
+    return this.records.sales;
+  }
+
+  /**
+   * Refunds.
+   * @returns Refunds, newest first.
+   */
+  public get returnsHistory(): ReturnItemRecord[] {
+    return this.records.returns;
+  }
+
+  /**
+   * Petty cash movements in this shift.
+   * @returns Movements, newest first.
+   */
+  public get floatEntries(): CashFloatEntry[] {
+    return this.records.floatEntries;
+  }
+
+  /**
+   * Cash in the drawer when the shift started.
+   * @returns Opening float.
+   */
+  public get shiftOpeningFloat(): number {
+    return this.records.shiftOpeningFloat;
+  }
 
   /**
    * Reads URL route params or sub-routes to activate matching tab and loads live API catalog.
@@ -231,15 +190,22 @@ export class PosTerminal implements OnInit {
       } else {
         this.activeTab = 'terminal';
       }
+      this.cd.markForCheck();
     });
 
-    this.loadLivePosCatalog();
+    this.posData.load().subscribe((seed: PosSeed): void => {
+      this.records = this.posData.current();
+      this.loadLivePosCatalog(seed);
+      this.cd.detectChanges();
+    });
   }
 
   /**
    * Loads active products, variants, and in-stock tracked jewellery items from the API.
+   * In local and dev builds, pos.json fills in for whatever the API doesn't return.
+   * @param seed Contents of pos.json.
    */
-  private loadLivePosCatalog(): void {
+  private loadLivePosCatalog(seed: PosSeed): void {
     forkJoin({
       products: this.productService.getProducts({ isActive: true }).pipe(catchError(() => of([]))),
       jewellery: this.jewelleryService
@@ -254,7 +220,13 @@ export class PosTerminal implements OnInit {
 
         if (res.jewellery && res.jewellery.items.length > 0) {
           for (const ji of res.jewellery.items) {
-            liveItems.push(this.mapJewelleryItemToPosProduct(ji));
+            if (this.isInDollars(ji)) liveItems.push(this.mapJewelleryItemToPosProduct(ji));
+          }
+        } else if (!res.jewellery && environment.mock_data) {
+          for (const ji of seed.jewellery) {
+            if (!this.records.soldDemoPieces.includes(ji.id)) {
+              liveItems.push({ ...this.mapJewelleryItemToPosProduct(ji), isDemo: true });
+            }
           }
         }
 
@@ -281,17 +253,34 @@ export class PosTerminal implements OnInit {
                 });
               }
             });
-            if (liveItems.length > 0) {
-              this.productsCatalog = liveItems;
-              this.cd.detectChanges();
-            }
+            this.showCatalog(liveItems);
           });
-        } else if (liveItems.length > 0) {
-          this.productsCatalog = liveItems;
-          this.cd.detectChanges();
+        } else {
+          this.showCatalog(environment.mock_data ? [...seed.products, ...liveItems] : liveItems);
         }
       },
     });
+  }
+
+  /**
+   * Shows the products that can be sold.
+   * @param products The products.
+   */
+  private showCatalog(products: PosProduct[]): void {
+    this.productsCatalog = products;
+    this.catalogError =
+      products.length === 0 ? 'There are no products to sell. Check the connection and reload.' : null;
+    this.cd.detectChanges();
+  }
+
+  /**
+   * Checks that a piece is priced in the currency the register uses.
+   *
+   * @param ji Jewellery item.
+   * @returns `false` if it is priced in another currency.
+   */
+  private isInDollars(ji: JewelleryItemResponse): boolean {
+    return !ji.currencyCode || ji.currencyCode === STORE_CURRENCY;
   }
 
   /**
@@ -352,15 +341,20 @@ export class PosTerminal implements OnInit {
    * @returns Cash in drawer sum.
    */
   public get totalCashInDrawer(): number {
-    const cashSalesTotal: number = this.salesHistory
-      .filter((s: CompletedSaleItem): boolean => s.paymentMethod === 'Cash')
-      .reduce((acc: number, s: CompletedSaleItem): number => acc + s.total, 0);
+    const cashSalesTotal: number = this.salesHistory.reduce(
+      (acc: number, s: CompletedSaleItem): number => (s.shiftClosed ? acc : acc + s.cashAmount),
+      0,
+    );
+    const cashRefundTotal: number = this.returnsHistory.reduce(
+      (acc: number, r: ReturnItemRecord): number => (r.shiftClosed ? acc : acc + r.cashRefund),
+      0,
+    );
 
     const floatNet: number = this.floatEntries.reduce((acc: number, f: CashFloatEntry): number => {
       return f.type === 'CASH_IN' ? acc + f.amount : acc - f.amount;
     }, 0);
 
-    return this.shiftOpeningFloat + cashSalesTotal + floatNet;
+    return toMoney(this.shiftOpeningFloat + cashSalesTotal + floatNet - cashRefundTotal);
   }
 
   /**
@@ -382,6 +376,14 @@ export class PosTerminal implements OnInit {
 
     this.jewelleryService.getJewelleryItemByBarcode(rawCode).subscribe({
       next: (ji: JewelleryItemResponse): void => {
+        if (ji.status !== 'InStock') {
+          alert(`"${ji.productName}" can't be sold. Its status is ${ji.status}.`);
+          return;
+        }
+        if (!this.isInDollars(ji)) {
+          alert(`"${ji.productName}" can't be sold here. It is priced in ${ji.currencyCode}.`);
+          return;
+        }
         const mapped: PosProduct = this.mapJewelleryItemToPosProduct(ji);
         this.productsCatalog = [mapped, ...this.productsCatalog];
         this.addProductToCart(mapped);
@@ -400,13 +402,28 @@ export class PosTerminal implements OnInit {
    */
   public addProductToCart(product: PosProduct): void {
     const existing: RegisterItem | undefined = this.cartItems.find((item: RegisterItem): boolean => item.product.id === product.id);
+    if (product.jewelleryItemId && this.isParked(product.id)) {
+      alert(`"${product.name}" is a single piece and is already in a parked sale.`);
+      return;
+    }
     if (existing) {
-      existing.quantity += 1;
+      if (!product.jewelleryItemId) existing.quantity += 1;
     } else {
       this.cartItems.push({ product, quantity: 1, discount: 0 });
     }
     this.cashTendered = this.getSubtotal();
     this.cashSplitPaid = Math.floor(this.getSubtotal() / 2);
+  }
+
+  /**
+   * Checks whether a product is in a parked sale.
+   * @param productId The product ID.
+   * @returns `true` if a parked sale contains it.
+   */
+  private isParked(productId: string): boolean {
+    return this.parkedOrders.some((order: ParkedOrder): boolean =>
+      order.items.some((item: RegisterItem): boolean => item.product.id === productId),
+    );
   }
 
   /**
@@ -425,11 +442,12 @@ export class PosTerminal implements OnInit {
    */
   public updateQuantity(productId: string, change: number): void {
     const match: RegisterItem | undefined = this.cartItems.find((item: RegisterItem): boolean => item.product.id === productId);
-    if (match) {
+    if (match && !(change > 0 && match.product.jewelleryItemId)) {
       match.quantity += change;
       if (match.quantity <= 0) {
         this.removeCartItem(productId);
       }
+      this.applyItemDiscount(productId, match.discount);
     }
     this.cashTendered = this.getSubtotal();
   }
@@ -442,7 +460,8 @@ export class PosTerminal implements OnInit {
   public applyItemDiscount(productId: string, discount: number): void {
     const match: RegisterItem | undefined = this.cartItems.find((item: RegisterItem): boolean => item.product.id === productId);
     if (match) {
-      match.discount = Math.max(0, discount);
+      const lineTotal: number = match.product.price * match.quantity;
+      match.discount = Math.min(Math.max(0, discount || 0), lineTotal);
     }
     this.cashTendered = this.getSubtotal();
   }
@@ -465,17 +484,34 @@ export class PosTerminal implements OnInit {
       return acc + (price - (item.discount || 0));
     }, 0);
 
-    const pointsDiscount: number = Math.min(this.loyaltyPointsToRedeem * 1, rawTotal);
-    return Math.max(0, rawTotal - pointsDiscount);
+    const pointsDiscount: number = Math.min(this.loyaltyPointsToRedeem * LOYALTY_POINT_VALUE, rawTotal);
+    return toMoney(Math.max(0, rawTotal - pointsDiscount));
   }
 
   /**
-   * Calculates included 12% GST breakdown.
+   * Calculates the GST included in the total.
    * @returns Calculated tax amount.
    */
   public getTaxAmount(): number {
-    const subtotal: number = this.getSubtotal();
-    return Math.round((subtotal * 12) / 112);
+    return includedGst(this.getSubtotal());
+  }
+
+  /**
+   * Explains why the entered payment can't complete the sale.
+   * @returns The reason, or `null` if the payment covers the total.
+   */
+  public get paymentProblem(): string | null {
+    const total: number = this.getSubtotal();
+    if (this.paymentMethod === 'Cash' && (this.cashTendered || 0) < total) {
+      return `${formatMoney(total - (this.cashTendered || 0))} still to pay.`;
+    }
+    if (this.paymentMethod === 'Split') {
+      const cash: number = this.cashSplitPaid || 0;
+      if (cash < 0 || cash > total) {
+        return `The cash part must be between $0 and ${formatMoney(total)}.`;
+      }
+    }
+    return null;
   }
 
   /**
@@ -484,7 +520,7 @@ export class PosTerminal implements OnInit {
    */
   public getChangeDue(): number {
     if (this.paymentMethod === 'Cash' && this.cashTendered > this.getSubtotal()) {
-      return this.cashTendered - this.getSubtotal();
+      return toMoney(this.cashTendered - this.getSubtotal());
     }
     return 0;
   }
@@ -495,12 +531,15 @@ export class PosTerminal implements OnInit {
   public parkCurrentCart(): void {
     if (this.cartItems.length === 0) return;
 
-    this.parkedOrders.push({
-      id: `PARK-${Date.now().toString().slice(-4)}`,
+    const order: ParkedOrder = {
+      id: `PARK-${Date.now()}`,
       customerName: this.selectedCustomer,
       items: [...this.cartItems],
       subtotal: this.getSubtotal(),
       parkedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    this.records = this.posData.change((records: PosRecords): void => {
+      records.parkedOrders.push(order);
     });
 
     this.cartItems = [];
@@ -508,49 +547,180 @@ export class PosTerminal implements OnInit {
   }
 
   /**
-   * Resumes a previously parked transaction.
+   * Resumes a previously parked transaction. A sale already in progress is parked first.
    * @param parked Order to resume.
    */
   public resumeParkedOrder(parked: ParkedOrder): void {
+    let found: boolean = false;
+    this.records = this.posData.change((records: PosRecords): void => {
+      const rest: ParkedOrder[] = records.parkedOrders.filter(
+        (p: ParkedOrder): boolean => p.id !== parked.id,
+      );
+      found = rest.length < records.parkedOrders.length;
+      records.parkedOrders = rest;
+    });
+    if (!found) {
+      alert('This sale was already resumed in another window.');
+      return;
+    }
+    this.parkCurrentCart();
     this.cartItems = [...parked.items];
     this.selectedCustomer = parked.customerName;
-    this.parkedOrders = this.parkedOrders.filter((p: ParkedOrder): boolean => p.id !== parked.id);
+    this.cashTendered = this.getSubtotal();
+    this.cashSplitPaid = Math.floor(this.getSubtotal() / 2);
     this.activeTab = 'terminal';
   }
 
   /**
-   * Processes the checkout transaction and marks sold jewellery items via PATCH /api/jewellery-items/{id}/status.
+   * Completes the sale. Jewellery pieces are first marked as sold through
+   * PATCH /api/jewellery-items/{id}/status; if that fails, nothing is sold.
    */
   public processCheckout(): void {
-    const total: number = this.getSubtotal();
-    if (total <= 0) return;
+    if (this.savingSale || this.getSubtotal() <= 0 || this.paymentProblem) return;
+    this.saleError = null;
 
-    for (const item of this.cartItems) {
-      if (item.product.jewelleryItemId) {
-        this.jewelleryService
-          .updateJewelleryItemStatus(item.product.jewelleryItemId, {
-            status: JewelleryItemStatus.Sold,
-          })
-          .pipe(catchError(() => of(null)))
-          .subscribe();
-      }
+    const pieces: PosProduct[] = this.cartItems
+      .map((item: RegisterItem): PosProduct => item.product)
+      .filter((product: PosProduct): boolean => !!product.jewelleryItemId);
+    if (pieces.length === 0) {
+      this.completeSale();
+      return;
     }
 
-    this.completedInvoice = `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    this.savingSale = true;
+    this.setPiecesStatus(pieces, JewelleryItemStatus.Sold).subscribe((failed: PosProduct[]): void => {
+      if (failed.length > 0) {
+        this.undoSoldPieces(pieces, failed);
+        return;
+      }
+      this.savingSale = false;
+      this.productsCatalog = this.productsCatalog.filter(
+        (product: PosProduct): boolean => !pieces.some((p: PosProduct): boolean => p.id === product.id),
+      );
+      this.completeSale();
+      this.cd.detectChanges();
+    });
+  }
+
+  /**
+   * Puts the pieces that were marked as sold back in stock after a failed sale.
+   * @param pieces All pieces in the sale.
+   * @param failed Pieces that could not be marked as sold.
+   */
+  private undoSoldPieces(pieces: PosProduct[], failed: PosProduct[]): void {
+    const sold: PosProduct[] = pieces.filter((p: PosProduct): boolean => !failed.includes(p));
+    this.setPiecesStatus(sold, JewelleryItemStatus.InStock).subscribe((stuck: PosProduct[]): void => {
+      const names: (list: PosProduct[]) => string = (list: PosProduct[]): string =>
+        list.map((p: PosProduct): string => `${p.name} [${p.sku}]`).join(', ');
+      this.saleError = `Sale not completed: could not mark ${names(failed)} as sold. Try again, or check the item's status.`;
+      if (stuck.length > 0) {
+        this.saleError += ` ${names(stuck)} is still marked as sold and must be put back in stock.`;
+      }
+      this.savingSale = false;
+      this.cd.detectChanges();
+    });
+  }
+
+  /**
+   * Changes the status of several jewellery pieces.
+   * @param pieces The pieces.
+   * @param status New status.
+   * @returns Observable emitting the pieces that could not be changed.
+   */
+  private setPiecesStatus(
+    pieces: PosProduct[],
+    status: JewelleryItemStatus,
+  ): Observable<PosProduct[]> {
+    return forkJoin(
+      pieces.map(
+        (piece: PosProduct): Observable<PosProduct | null> =>
+          piece.isDemo ? this.setDemoPieceStatus(piece, status) : this.jewelleryService.updateJewelleryItemStatus(piece.jewelleryItemId!, { status }).pipe(
+            map((): null => null),
+            catchError((): Observable<PosProduct> => of(piece)),
+          ),
+      ),
+    ).pipe(
+      defaultIfEmpty([]),
+      map((results: Array<PosProduct | null>): PosProduct[] =>
+        results.filter((piece: PosProduct | null): piece is PosProduct => piece !== null),
+      ),
+    );
+  }
+
+  /**
+   * Changes the status of a piece from pos.json.
+   * @param piece The piece.
+   * @param status New status.
+   * @returns Observable emitting the piece if it was already sold, otherwise `null`.
+   */
+  private setDemoPieceStatus(
+    piece: PosProduct,
+    status: JewelleryItemStatus,
+  ): Observable<PosProduct | null> {
+    const id: number = piece.jewelleryItemId!;
+    let alreadySold: boolean = false;
+    this.records = this.posData.change((records: PosRecords): void => {
+      const others: number[] = records.soldDemoPieces.filter((sold: number): boolean => sold !== id);
+      const isSold: boolean = others.length < records.soldDemoPieces.length;
+      alreadySold = isSold && status === JewelleryItemStatus.Sold;
+      records.soldDemoPieces = status === JewelleryItemStatus.Sold ? [...others, id] : others;
+    });
+    return of(alreadySold ? piece : null);
+  }
+
+  /**
+   * Records the sale and shows its receipt.
+   */
+  private completeSale(): void {
+    const total: number = this.getSubtotal();
     const saleRecord: CompletedSaleItem = {
-      id: (this.salesHistory.length + 1).toString(),
-      invoice: this.completedInvoice,
+      id: String(),
+      invoice: String(),
       customerName: this.selectedCustomer,
       total,
       paymentMethod: this.paymentMethod,
       taxAmount: this.getTaxAmount(),
+      cashAmount: this.getCashReceived(total),
       items: [...this.cartItems],
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
     };
 
-    this.salesHistory.unshift(saleRecord);
+    this.records = this.posData.change((records: PosRecords): void => {
+      saleRecord.id = (records.sales.length + 1).toString();
+      saleRecord.invoice = nextNumber(
+        'INV',
+        records.sales.map((s: CompletedSaleItem): string => s.invoice),
+      );
+      records.sales.unshift(saleRecord);
+    });
+    this.completedInvoice = saleRecord.invoice;
     this.receiptToPrint = saleRecord;
     this.checkoutComplete = true;
+  }
+
+  /**
+   * Cash that stays in the drawer after a sale.
+   * @param total Sale total.
+   * @returns Cash amount.
+   */
+  private getCashReceived(total: number): number {
+    if (this.paymentMethod === 'Cash') return total;
+    return this.paymentMethod === 'Split' ? this.cashSplitPaid || 0 : 0;
+  }
+
+  /**
+   * Cash paid out for a refund. A split sale is refunded in cash first, up to
+   * the cash that was paid; the rest goes back to the card or UPI.
+   * @param sale The original sale.
+   * @param refund Refund amount.
+   * @returns Cash amount.
+   */
+  private getCashRefund(sale: CompletedSaleItem, refund: number): number {
+    if (this.returnRefundType !== 'Original Payment') return 0;
+    const alreadyRefunded: number = this.returnsHistory
+      .filter((r: ReturnItemRecord): boolean => r.originalInvoice === sale.invoice)
+      .reduce((sum: number, r: ReturnItemRecord): number => sum + r.cashRefund, 0);
+    return toMoney(Math.min(refund, Math.max(0, sale.cashAmount - alreadyRefunded)));
   }
 
   /**
@@ -559,15 +729,29 @@ export class PosTerminal implements OnInit {
    */
   public openReceipt(sale: CompletedSaleItem): void {
     this.receiptToPrint = sale;
-    this.completedInvoice = sale.invoice;
-    this.selectedCustomer = sale.customerName;
+    this.isReprint = true;
     this.checkoutComplete = true;
+  }
+
+  /**
+   * Closes the receipt. Only a sale that was just completed clears the cart.
+   */
+  public closeReceipt(): void {
+    if (this.isReprint) {
+      this.isReprint = false;
+      this.checkoutComplete = false;
+      this.receiptToPrint = null;
+    } else {
+      this.nextTransaction();
+    }
   }
 
   /**
    * Searches past invoice for processing returns.
    */
   public searchInvoiceForReturn(): void {
+    // Another window may have sold or refunded something.
+    this.records = this.posData.current();
     const query: string = this.returnSearchInvoice.trim().toUpperCase();
     const match: CompletedSaleItem | undefined = this.salesHistory.find(
       (s: CompletedSaleItem): boolean => s.invoice === query
@@ -584,34 +768,137 @@ export class PosTerminal implements OnInit {
   }
 
   /**
-   * Processes item return / refund.
+   * How many of the selected item were already returned.
+   * @returns Returned quantity.
+   */
+  private get returnedQuantity(): number {
+    return this.returnsHistory
+      .filter(
+        (r: ReturnItemRecord): boolean =>
+          r.originalInvoice === this.foundSaleForReturn?.invoice &&
+          r.sku === this.selectedItemToReturn?.product.sku,
+      )
+      .reduce((sum: number, r: ReturnItemRecord): number => sum + r.quantity, 0);
+  }
+
+  /**
+   * How many of the selected item can still be returned.
+   * @returns Remaining quantity.
+   */
+  public get returnableQuantity(): number {
+    return Math.max(0, (this.selectedItemToReturn?.quantity ?? 0) - this.returnedQuantity);
+  }
+
+  /**
+   * Refund for the chosen quantity, based on what was paid after discounts.
+   * @returns Refund amount, or 0 if the quantity can't be returned.
+   */
+  public get refundAmount(): number {
+    const quantity: number = this.returnQuantity;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > this.returnableQuantity) return 0;
+    // The difference of running totals, so partial refunds add up exactly.
+    const before: number = this.returnedQuantity;
+    return toMoney(this.paidFor(before + quantity) - this.paidFor(before));
+  }
+
+  /**
+   * Amount paid for a number of units of the selected item.
+   * @param quantity Number of units.
+   * @returns Amount after line discounts and any discount on the whole sale.
+   */
+  private paidFor(quantity: number): number {
+    const sale: CompletedSaleItem | null = this.foundSaleForReturn;
+    const line: RegisterItem | null = this.selectedItemToReturn;
+    if (!sale || !line) return 0;
+
+    const lineTotal: (item: RegisterItem) => number = (item: RegisterItem): number =>
+      item.product.price * item.quantity - (item.discount || 0);
+    const allLines: number = sale.items.reduce(
+      (sum: number, item: RegisterItem): number => sum + lineTotal(item),
+      0,
+    );
+    if (allLines <= 0) return 0;
+    return toMoney(((lineTotal(line) * sale.total) / allLines) * (quantity / line.quantity));
+  }
+
+  /**
+   * Refunds the selected item once a manager's or admin's PIN is confirmed.
    */
   public processItemReturn(): void {
-    if (!this.foundSaleForReturn || !this.selectedItemToReturn) return;
+    if (this.savingReturn || !this.foundSaleForReturn || !this.canReturnQuantity()) return;
 
-    if (this.enteredPin !== this.returnSupervisorPin && this.enteredPin !== '0000') {
-      alert('Invalid Manager Override PIN. Please ask supervisor.');
-      return;
-    }
+    this.savingReturn = true;
+    this.demoUsers.findByPin(this.enteredPin).subscribe({
+      next: (approver: DemoUser | null): void => {
+        this.savingReturn = false;
+        if (approver) {
+          this.recordReturn(approver.name);
+        } else {
+          alert('Invalid Manager Override PIN. Please ask supervisor.');
+        }
+        this.enteredPin = String();
+        this.cd.detectChanges();
+      },
+      error: (): void => {
+        this.savingReturn = false;
+        alert('The PIN could not be checked. Please try again.');
+        this.cd.detectChanges();
+      },
+    });
+  }
 
-    const refundValue: number = this.selectedItemToReturn.product.price * this.returnQuantity;
-    const newReturnRecord: ReturnItemRecord = {
-      id: (this.returnsHistory.length + 1).toString(),
-      returnId: `RET-2026-${Math.floor(100 + Math.random() * 900)}`,
-      originalInvoice: this.foundSaleForReturn.invoice,
-      customerName: this.foundSaleForReturn.customerName,
-      productName: this.selectedItemToReturn.product.name,
-      sku: this.selectedItemToReturn.product.sku,
+  /**
+   * Checks the return quantity against the latest records and explains a problem.
+   * @returns `true` if the quantity can be returned.
+   */
+  private canReturnQuantity(): boolean {
+    this.records = this.posData.current();
+    const quantity: number = this.returnQuantity;
+    if (Number.isInteger(quantity) && quantity >= 1 && quantity <= this.returnableQuantity) return true;
+    alert(`You can return up to ${this.returnableQuantity} of this item.`);
+    return false;
+  }
+
+  /**
+   * Records an approved refund.
+   * @param approvedBy Name of the person whose PIN was used.
+   */
+  private recordReturn(approvedBy: string): void {
+    const sale: CompletedSaleItem | null = this.foundSaleForReturn;
+    const line: RegisterItem | null = this.selectedItemToReturn;
+    if (!sale || !line || !this.canReturnQuantity()) return;
+
+    const refundValue: number = this.refundAmount;
+    const record: ReturnItemRecord = {
+      id: String(),
+      returnId: String(),
+      originalInvoice: sale.invoice,
+      customerName: sale.customerName,
+      productName: line.product.name,
+      sku: line.product.sku,
       quantity: this.returnQuantity,
       refundAmount: refundValue,
+      cashRefund: this.getCashRefund(sale, refundValue),
       reason: this.returnReason,
       refundType: this.returnRefundType,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
+      approvedBy,
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
     };
+    this.records = this.posData.change((records: PosRecords): void => {
+      record.id = (records.returns.length + 1).toString();
+      record.returnId = nextNumber(
+        'RET',
+        records.returns.map((r: ReturnItemRecord): string => r.returnId),
+      );
+      records.returns.unshift(record);
+    });
 
-    this.returnsHistory.unshift(newReturnRecord);
-    this.returnSuccessMessage = `Return processed successfully! Voucher/Refund ID: ${newReturnRecord.returnId} (Amount: ₹${refundValue.toLocaleString()})`;
-    this.enteredPin = String();
+    this.returnSuccessMessage = `Return processed successfully! Voucher/Refund ID: ${record.returnId} (Amount: ${formatMoney(refundValue)}), approved by ${approvedBy}.`;
+    if (this.returnRefundType === 'Original Payment') {
+      const cash: number = record.cashRefund;
+      this.returnSuccessMessage += ` Give ${formatMoney(cash)} in cash and ${formatMoney(refundValue - cash)} to the card or UPI.`;
+    }
+    this.returnQuantity = 1;
   }
 
   /**
@@ -619,15 +906,35 @@ export class PosTerminal implements OnInit {
    */
   public addFloatEntry(): void {
     if (this.newFloatAmount > 0) {
-      this.floatEntries.unshift({
-        id: (this.floatEntries.length + 1).toString(),
+      const entry: CashFloatEntry = {
+        id: Date.now().toString(),
         type: this.newFloatType,
         amount: this.newFloatAmount,
         reason: this.newFloatReason,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      this.records = this.posData.change((records: PosRecords): void => {
+        records.floatEntries.unshift(entry);
       });
-      this.newFloatAmount = 1000;
+      this.newFloatAmount = 50;
     }
+  }
+
+  /**
+   * Closes the shift. The cash in the drawer becomes the next opening float.
+   */
+  public startNewShift(): void {
+    this.records = this.posData.current();
+    const cash: number = this.totalCashInDrawer;
+    if (!confirm(`Close this shift and start the next one with ${formatMoney(cash)} in the drawer?`)) {
+      return;
+    }
+    this.records = this.posData.change((records: PosRecords): void => {
+      records.shiftOpeningFloat = cash;
+      records.floatEntries = [];
+      records.sales.forEach((s: CompletedSaleItem): void => void (s.shiftClosed = true));
+      records.returns.forEach((r: ReturnItemRecord): void => void (r.shiftClosed = true));
+    });
   }
 
   /**
@@ -635,6 +942,7 @@ export class PosTerminal implements OnInit {
    */
   public nextTransaction(): void {
     this.cartItems = [];
+    this.saleError = null;
     this.couponCode = String();
     this.selectedCustomer = 'Walk-in Customer';
     this.paymentMethod = 'Cash';

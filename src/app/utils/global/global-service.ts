@@ -45,7 +45,7 @@ export class GlobalUiService {
 
     // The session-expired card only holds true while there is no session, so a
     // fresh login — here, on startup, or synced from another tab — retires it
-    // instead of leaving it on screen until はい is pressed. Other cards (500,
+    // instead of leaving it on screen until OK is pressed. Other cards (500,
     // etc.) are unrelated to the session and are left alone.
     this.authState.auth$.subscribe((state: AuthState | null): void => {
       if (!state) return;

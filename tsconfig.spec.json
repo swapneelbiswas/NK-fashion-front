@@ -4,7 +4,17 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
-    "types": ["vitest/globals"]
+    "types": ["jasmine"],
+    "paths": {
+      "@env/*": ["./src/environments/*"],
+      "@interceptors/*": ["./src/app/interceptors/*"],
+      "@models/*": ["./src/app/models/*"],
+      "@pages/*": ["./src/app/pages/*"],
+      "@routing/*": ["./src/app/routing/*"],
+      "@services/*": ["./src/app/services/*"],
+      "@shared-components/*": ["./src/app/shared-components/*"],
+      "@utils/*": ["./src/app/utils/*"]
+    }
   },
   "include": ["src/**/*.d.ts", "src/**/*.spec.ts"]
 }

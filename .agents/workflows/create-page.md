@@ -74,7 +74,7 @@ export class PageName implements OnInit {
 }
 ```
 
-> **If the component fires multiple concurrent API calls**, use the `loadingCount` counter pattern instead of a single boolean. See RULES.md Section 7 — "Concurrent Loading".
+> **If the component fires multiple concurrent API calls**, use the `loadingCount` counter pattern instead of a single boolean. See docs/development/rules.md Section 7 — "Concurrent Loading".
 
 3. **Add a labels object** in `src/app/utils/ln/jp-localization.ts`:
 

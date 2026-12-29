@@ -6,6 +6,13 @@
     [ngClass]="{ 'sidebar-collapsed': iconOnly }"
   >
 
+    <div class="brand">
+      <img src="/favicon.svg" alt="NK Fashions" width="44" height="44" />
+      @if (!iconOnly) {
+        <span>NK Fashions</span>
+      }
+    </div>
+
     <!-- Collapse toggle button (desktop only) -->
     <div class="sidebar-collapse-btn" (click)="toggleCollapse()">
       <i class="fa-solid" [ngClass]="collapsed ? 'fa-chevron-right' : 'fa-chevron-left'"></i>
@@ -35,6 +42,7 @@
             @for (child of item.children; track child.route) {
               <a
                 [routerLink]="child.route"
+                [attr.aria-label]="child.label"
                 class="nav-item nav-child"
                 [ngClass]="{ 'nav-active': isActive(child) }"
                 [title]="iconOnly ? child.label : ''"
@@ -50,6 +58,7 @@
         } @else {
           <a
             [routerLink]="item.route"
+            [attr.aria-label]="item.label"
             class="nav-item"
             [ngClass]="{ 'nav-active': isActive(item) }"
             [title]="iconOnly ? item.label : ''"
@@ -76,7 +85,7 @@
       </div>
       <div class="user-login-id">{{userLoginId}}</div>
     }
-    <button class="logout-btn" (click)="logout()">
+    <button class="logout-btn" aria-label="Logout" (click)="logout()">
       @if (iconOnly) {
         <i class="fa-solid fa-right-from-bracket"></i>
       } @else {

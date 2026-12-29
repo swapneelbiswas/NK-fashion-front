@@ -13,7 +13,7 @@ Customer profile portal for registered buyers of NK Fashions. This interface all
 | `orders` | Order History list with status stages (Processing, Shipped, Delivered) and tracking numbers | [Orders Tracking](../features/customer/order-tracking.md) |
 | `addresses` | Manage shipping and billing addresses | [Address Book](../features/customer/address-book.md) |
 | `wishlist` | Review saved items with quick links to purchase | [Wishlist](../features/customer/wishlist.md) |
-| `loyalty` | Loyalty points dashboard showing current balance and points history ledger | [Online Store Features](../retail_platform_specs.md#module-1-online-store-customer-facing) |
+| `loyalty` | Loyalty points dashboard showing current balance and points history ledger | [Online Store Features](../planning/platform-specs.md#module-1-online-store-customer-facing) |
 
 ---
 

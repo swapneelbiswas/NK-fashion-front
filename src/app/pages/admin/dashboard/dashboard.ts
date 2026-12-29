@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Data, RouterModule } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import {
   BrandResponse,
@@ -44,7 +44,9 @@ import { CategoryService } from '@services/category/category.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { MetalService } from '@services/metal/metal.service';
 import { ProductService } from '@services/product/product.service';
+import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { MoneyPipe } from '@utils/money';
 
 export interface LocationItem {
   id: string;
@@ -111,6 +113,16 @@ export type AdminTab =
   | 'staff'
   | 'audit';
 
+/** Tab each page key opens; any other page opens the first tab. */
+const PAGE_TABS: Record<string, AdminTab> = {
+  'branch-list': 'locations',
+  'hospital-list': 'locations',
+  'leader-list': 'staff',
+  'user-list': 'staff',
+  'option-list': 'brands-categories',
+  'bill-closing': 'audit',
+};
+
 /**
  * System Admin Dashboard component.
  * Connects to the NK Fashion REST API for Brands, Categories, Products, Variants,
@@ -120,7 +132,7 @@ export type AdminTab =
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, Sidebar],
+  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
 })
@@ -313,8 +325,8 @@ export class AdminDashboard implements OnInit {
   ];
 
   public purchaseOrders: PurchaseOrderItem[] = [
-    { id: '1', poNumber: 'PO-2026-0041', supplierName: 'Bishnupur Silk Weavers Guild', destination: 'NK Central Fulfillment Warehouse', productName: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', quantity: 20, totalCost: 64000, status: 'Sent', orderDate: '2026-08-26' },
-    { id: '2', poNumber: 'PO-2026-0039', supplierName: 'Tirupur Knits & Yarns Ltd', destination: 'NK Central Fulfillment Warehouse', productName: 'Single Jersey Knitted Cotton Polo', sku: 'NF-POLO-72591', quantity: 50, totalCost: 29000, status: 'Received', orderDate: '2026-08-20' },
+    { id: '1', poNumber: 'PO-2026-0041', supplierName: 'Bishnupur Silk Weavers Guild', destination: 'NK Central Fulfillment Warehouse', productName: 'Exclusive Gorod Silk Festive Saree', sku: 'NF-SAR-002', quantity: 20, totalCost: 2200, status: 'Sent', orderDate: '2026-08-26' },
+    { id: '2', poNumber: 'PO-2026-0039', supplierName: 'Tirupur Knits & Yarns Ltd', destination: 'NK Central Fulfillment Warehouse', productName: 'Single Jersey Knitted Cotton Polo', sku: 'NF-POLO-72591', quantity: 50, totalCost: 1100, status: 'Received', orderDate: '2026-08-20' },
   ];
 
   // 4. Staff Accounts
@@ -328,7 +340,7 @@ export class AdminDashboard implements OnInit {
   // 5. Audit Trail
   public auditLogs: AuditLogItem[] = [
     { id: '101', action: 'PO_RECEIVED', user: 'Debjani Roy', target: 'PO-2026-0039 (50 pcs Cotton Polos into NK-WH-01)', timestamp: '2026-08-28 16:30' },
-    { id: '102', action: 'PRICE_OVERRIDE', user: 'Anik Sen', target: 'Polo Shirt - Line Discount ₹150', timestamp: '2026-08-28 15:32' },
+    { id: '102', action: 'PRICE_OVERRIDE', user: 'Anik Sen', target: 'Polo Shirt - Line Discount $10', timestamp: '2026-08-28 15:32' },
     { id: '103', action: 'STOCK_ADJUSTMENT', user: 'Anik Sen', target: 'Hakoba Saree - Stock: 40 -> 45 (+5 pcs)', timestamp: '2026-08-28 14:15' },
     { id: '104', action: 'LOCATION_CREATED', user: 'System Admin', target: 'New Branch: NK-DEL-03 (Connaught Place)', timestamp: '2026-08-28 11:20' },
     { id: '105', action: 'STAFF_ROLE_CHANGE', user: 'System Admin', target: 'Suhana Das assigned POS Cashier at NK-KOL-01', timestamp: '2026-08-28 10:05' },
@@ -347,6 +359,7 @@ export class AdminDashboard implements OnInit {
   public newStaff: StaffItem = { id: String(), name: String(), email: String(), role: 'POS Cashier', store: 'NK-KOL-01' };
 
   constructor(
+    private readonly route: ActivatedRoute,
     private readonly brandService: BrandService,
     private readonly categoryService: CategoryService,
     private readonly productService: ProductService,
@@ -359,6 +372,10 @@ export class AdminDashboard implements OnInit {
    * Initializes the dashboard by loading all live API resources.
    */
   public ngOnInit(): void {
+    this.route.data.subscribe((data: Data): void => {
+      this.switchTab(PAGE_TABS[data['page']] ?? 'products');
+      this.cd.markForCheck();
+    });
     this.loadAllApiData();
   }
 
@@ -1280,7 +1297,7 @@ export class AdminDashboard implements OnInit {
       productName: 'Catalog Garment',
       sku: this.newPoSku,
       quantity: this.newPoQty,
-      totalCost: 1500 * this.newPoQty,
+      totalCost: 55 * this.newPoQty,
       status: 'Sent',
       orderDate: new Date().toISOString().replace('T', ' ').substring(0, 10),
     });

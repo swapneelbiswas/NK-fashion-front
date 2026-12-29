@@ -5,9 +5,17 @@ This folder documents the **NK Fashions** retail boutique and POS management pla
 - **[roles/](roles/)** — what each user role (System Admin, Store Manager, POS Cashier, Customer) can see and do, page by page.
 - **[features/](features/)** — how each retail feature works end-to-end (data model, sales transactions, inventory ledger), organized by the role that primarily owns it.
 
-For coding conventions, architecture patterns, and generator scripts, see [`RULES.md`](../RULES.md) at the project root — that file remains the source of truth for *how to build* things. This `docs/` folder explains *what the retail system does* and *for whom*.
+Everything else is grouped by purpose:
 
-- **[Boutique Design Plan](boutique_design_plan.md)** — visual analysis and storefront design plan inspired by Dheu.in.
+| Folder | Contents |
+| --- | --- |
+| [api/](api/) | [openapi.json](api/openapi.json): the backend API contract. |
+| [planning/](planning/) | [Architecture plan](planning/architecture-plan.md), [platform specification](planning/platform-specs.md) and the [requirements chat notes](planning/requirements-chat-notes.md) they came from. |
+| [design/](design/) | [Storefront design plan](design/storefront-design-plan.md). |
+| [development/](development/) | [Demo accounts](development/demo-accounts.md): user IDs, passwords and PINs for testing. [Coding rules](development/rules.md). Written for the older Koyama Shokai app; the conventions still apply, the domain parts don't. |
+| [legacy/](legacy/) | [Koyama Shokai changelog](legacy/koyama-changelog.md), kept for reference. |
+
+[`CLAUDE.md`](../CLAUDE.md) and [`README.md`](../README.md) stay in the project root because tools look for them there.
 
 ---
 
@@ -51,7 +59,7 @@ Features are organized into sub-folders matching who primarily owns or manages t
 
 | Feature | Used by |
 | --- | --- |
-| [Authentication & Login](features/common/authentication.md) | Everyone (customer sign-up, cashier PIN scan, staff passwords) |
+| [Authentication & Login](features/common/authentication.md) | Everyone (user ID and password for every role) |
 | [Product Catalog](features/common/product-catalog.md) | Admin, Manager, POS, Public Customer |
 | [Variant & SKU Management](features/common/variant-management.md) | Admin, Manager, POS |
 | [Inventory Levels](features/common/inventory-levels.md) | Admin, Manager, POS (physical/reserved/available stock) |
