@@ -9,6 +9,11 @@ export interface PosProduct {
   stock: number;
   warehouseStock: number;
   mumbaiStock: number;
+  /** Set for clothing and accessories from the API. */
+  productVariantId?: number;
+  barcode?: string | null;
+  /** Available stock from the API, by store location ID. */
+  stockByStore?: Partial<Record<number, number>>;
   /** Set for a single tracked piece: at most one can be sold. */
   jewelleryItemId?: number;
   /** Set when the piece comes from pos.json instead of the API. */

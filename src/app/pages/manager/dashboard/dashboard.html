@@ -4,7 +4,7 @@
   
   <div class="portal-main">
     <app-portal-header heading="Store Manager" roleLabel="Store Manager">
-      {{ storeName }}
+      {{ isLive ? 'Stock of all stores' : storeName }}
     </app-portal-header>
     
     <!-- Tab Selectors Bar -->
@@ -12,8 +12,9 @@
       <button class="tab-btn" [class.active]="activeTab === 'stock'" (click)="switchTab('stock')">
         <i class="material-icons">inventory_2</i>
         <span>Local Inventory</span>
-        <span class="badge-alert" *ngIf="lowStockCount > 0">{{ lowStockCount }}</span>
+        <span class="badge-alert" *ngIf="lowStockCount > 0 && !isLive">{{ lowStockCount }}</span>
       </button>
+      @if (!isLive) {
       <button class="tab-btn" [class.active]="activeTab === 'transfers'" (click)="switchTab('transfers')">
         <i class="material-icons">local_shipping</i>
         <span>Stock Transfers</span>
@@ -26,10 +27,14 @@
         <i class="material-icons">account_balance_wallet</i>
         <span>Drawer Reconciliation</span>
       </button>
+      }
     </nav>
     
     <!-- Tab Contents -->
     <div class="portal-body">
+      @if (isLive) {
+        <app-inventory-panel />
+      } @else {
       
       <!-- 1. Local Stock Tab -->
       <div class="tab-content" *ngIf="activeTab === 'stock'">
@@ -210,6 +215,7 @@
         </div>
       </div>
       
+      }
     </div>
   </div>
 </div>

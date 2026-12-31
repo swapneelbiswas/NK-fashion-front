@@ -61,6 +61,7 @@ Features are organized into sub-folders matching who primarily owns or manages t
 | --- | --- |
 | [Authentication & Login](features/common/authentication.md) | Everyone (user ID and password for every role) |
 | [Product Catalog](features/common/product-catalog.md) | Admin, Manager, POS, Public Customer |
+| [Product Details Page](features/common/product-details.md) | Public Customer |
 | [Variant & SKU Management](features/common/variant-management.md) | Admin, Manager, POS |
 | [Inventory Levels](features/common/inventory-levels.md) | Admin, Manager, POS (physical/reserved/available stock) |
 | [Supplier & PO Catalog](features/common/supplier-management.md) | Admin (purchase orders, supply chains) |

@@ -1,0 +1,86 @@
+<div class="bar">
+  <h2>Overview</h2>
+  <label>
+    Period
+    <select [(ngModel)]="days" (ngModelChange)="reload()">
+      <option [ngValue]="7">Last 7 days</option>
+      <option [ngValue]="30">Last 30 days</option>
+      <option [ngValue]="90">Last 90 days</option>
+    </select>
+  </label>
+</div>
+<app-panel-status [panel]="this" />
+
+@if (data) {
+  <dl class="stats">
+    <div><dt>Sales</dt><dd>{{ data.overview.totalSales | money }}</dd></div>
+    <div><dt>Orders</dt><dd>{{ data.overview.totalOrders }}</dd></div>
+    <div><dt>Average order</dt><dd>{{ data.overview.averageOrderValue | money }}</dd></div>
+    <div><dt>Customers</dt><dd>{{ data.overview.totalCustomers }}</dd></div>
+    <div><dt>Products</dt><dd>{{ data.overview.totalProducts }}</dd></div>
+    <div><dt>Low stock</dt><dd>{{ data.overview.lowStockVariants }}</dd></div>
+    <div><dt>Out of stock</dt><dd>{{ data.overview.outOfStockVariants }}</dd></div>
+  </dl>
+
+  <h3>Recent orders</h3>
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Order</th><th>Customer</th><th>Status</th><th>Placed</th><th class="number">Total</th></tr>
+      </thead>
+      <tbody>
+        @for (order of data.recent; track order.id) {
+          <tr>
+            <td>{{ order.orderNumber }}</td>
+            <td>{{ order.customerName }}</td>
+            <td><span class="tag">{{ order.status }}</span></td>
+            <td>{{ order.createdAtUtc | date: 'd MMM, HH:mm' }}</td>
+            <td class="number">{{ order.grandTotal | money }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">There are no orders yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Running low</h3>
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Location</th><th class="number">Available</th></tr>
+      </thead>
+      <tbody>
+        @for (item of data.lowStock; track $index) {
+          <tr>
+            <td>{{ item.productName }} <small>{{ item.sku }}</small></td>
+            <td>{{ item.storeLocation }}</td>
+            <td class="number">{{ item.quantityAvailable }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3" class="empty">Nothing is running low.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Best sellers</h3>
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Product</th><th class="number">Sold</th><th class="number">Revenue</th></tr>
+      </thead>
+      <tbody>
+        @for (item of data.top; track item.productName) {
+          <tr>
+            <td>{{ item.productName }}</td>
+            <td class="number">{{ item.quantitySold }}</td>
+            <td class="number">{{ item.revenue | money }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="3" class="empty">Nothing was sold in this period.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

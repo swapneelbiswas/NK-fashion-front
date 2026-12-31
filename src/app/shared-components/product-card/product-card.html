@@ -1,0 +1,41 @@
+<article class="product">
+  <div class="product__image">
+    <a [routerLink]="['/product', product.id]" [attr.aria-label]="product.name">
+      <img [src]="product.primaryImage" alt="" loading="lazy" />
+      <img class="product__alt" [src]="product.secondaryImage" alt="" loading="lazy" />
+    </a>
+    @if (product.isFeatured) {
+      <span class="product__tag">Featured</span>
+    }
+    @if (needsChoice) {
+      <a
+        class="product__add"
+        [routerLink]="['/product', product.id]"
+        [attr.aria-label]="'Choose options for ' + product.name"
+      >
+        <i class="material-icons">tune</i><span>Choose</span>
+      </a>
+    } @else if (product.price > 0) {
+      <button
+        type="button"
+        class="product__add"
+        [attr.aria-label]="'Add ' + product.name + ' to bag'"
+        (click)="cart.add(product)"
+      >
+        <i class="material-icons">add_shopping_cart</i><span>Add</span>
+      </button>
+    }
+  </div>
+  <h3>
+    <a [routerLink]="['/product', product.id]">{{ product.name }}</a>
+  </h3>
+  <p class="product__price">
+    @if (product.price > 0) {
+      {{ product.hasPriceRange ? 'From ' : null }}{{ product.price | money: product.currencyCode }}
+    } @else if (isJewellery) {
+      See pieces
+    } @else {
+      Price on request
+    }
+  </p>
+</article>

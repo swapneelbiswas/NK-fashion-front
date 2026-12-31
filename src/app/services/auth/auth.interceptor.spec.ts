@@ -155,6 +155,7 @@ describe('token authentication', () => {
     backend.expectOne('/api/brands').flush(null, UNAUTHORIZED);
     await settle();
     auth.logout().subscribe();
+    expect(backend.expectOne('/api/Auth/logout').request.body).toEqual({ refreshToken: 'r1' });
     backend.expectOne('/api/Auth/refresh').flush({ accessToken: fresh, refreshToken: 'r2' });
     await settle();
     expect(tokens.refreshToken).toBeNull();
@@ -165,7 +166,7 @@ describe('token authentication', () => {
     let state: AuthState | undefined;
     auth.loginApi({ user_id: 'a@nk.test', password: 'pw', role: '0' }).subscribe((s) => (state = s));
     const login: TestRequest = backend.expectOne('/api/Auth/login');
-    expect(login.request.body).toEqual({ email: 'a@nk.test', password: 'pw' });
+    expect(login.request.body).toEqual({ identifier: 'a@nk.test', password: 'pw' });
     login.flush({ accessToken: jwt('c', 900, 'Customer'), refreshToken: 'r9' });
     expect(state?.role).toBe('customer');
     expect(tokens.refreshToken).toBe('r9');

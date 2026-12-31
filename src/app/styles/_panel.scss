@@ -1,0 +1,176 @@
+// Look of the panels inside the portal pages that show data from the API.
+// Put `@include panel.base;` in the panel's styles.
+
+@mixin base {
+  :host {
+    display: block;
+    padding: 1.5rem;
+    background: var(--color-bg-surface);
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+
+    @media (max-width: 767px) {
+      padding: 1rem;
+    }
+  }
+
+  h2 {
+    margin-bottom: 1rem;
+    font-family: var(--font-family-header);
+    font-size: 1.4rem;
+  }
+
+  h3 {
+    margin: 1.5rem 0 0.6rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-input);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 0.9rem;
+
+    &[type='checkbox'] {
+      min-height: 0;
+    }
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--color-text-primary);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    &.primary {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+      color: var(--color-text-inverse);
+    }
+
+    &.danger {
+      color: var(--color-error);
+    }
+  }
+
+  .form {
+    margin-bottom: 1.25rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-alt);
+
+    h3 {
+      margin-top: 0;
+    }
+  }
+
+  .table {
+    display: block; // Tailwind's own .table class makes it as narrow as its content.
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 0.7rem 0.55rem;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  th {
+    background: var(--color-bg-alt);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
+  }
+
+  td small {
+    display: block;
+    color: var(--color-text-muted);
+  }
+
+  .number {
+    text-align: right;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-alt);
+    font-size: 0.78rem;
+    white-space: nowrap;
+
+    &.warn {
+      border-color: var(--color-error);
+      color: var(--color-error);
+    }
+  }
+
+  .notice {
+    margin-bottom: 1rem;
+    padding: 0.7rem 1rem;
+    border-left: 3px solid var(--color-primary);
+    background: var(--color-primary-subtle);
+
+    &.error {
+      border-color: var(--color-error);
+      color: var(--color-error);
+    }
+  }
+
+  .empty {
+    padding: 1.5rem 0;
+    color: var(--color-text-muted);
+  }
+}

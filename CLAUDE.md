@@ -9,6 +9,7 @@ Angular 21 frontend for **NK Fashions**, an ethnic boutique (sarees, kurta sets,
 | Command | Notes |
 | --- | --- |
 | `npm start` | Runs `ng lint` first, then `ng serve` on http://localhost:4200 (with `proxy.conf.json`). **A lint error stops the server from starting.** |
+| `npm run start:api` | Same, but with real accounts and data (`environment.api.ts`); needs the backend on http://localhost:5173 |
 | `npm run build` | Lint, then `ng build` |
 | `npm run lint` | Run this after every edit to catch rule violations early |
 | `npm run g:page <role>/<name>` | Creates `src/app/pages/<role>/<name>` (wraps `ng g component`) |
@@ -34,16 +35,21 @@ app.config.ts         providers: router, HttpClient + authInterceptor, ACL loadi
 routing/app.routes.ts all routes (one flat file)
 pages/
   common/landing      public storefront (API products; falls back to /assets/data/products.json)
+  common/product-details  /product/:id, see docs/features/common/product-details.md
+  common/register, common/accept-invitation  customer sign-up and staff invitations
   common/login        role-aware login (title/image come from ACL config)
   admin/dashboard     ~1.4k-line component, internal tabs: AdminTab = locations|products|brands-categories|jewellery|pos|staff|audit
   cashier/terminal    POS; CashierTab = terminal|parked|history|returns|catalog|shift; barcode → jewelleryService.getJewelleryItemByBarcode
   manager/dashboard   inventory/metrics tabs (API products + variants)
-  customer/portal     customer hub (mostly local/mock data)
+  customer/portal     customer hub (orders, details and custom dresses from the API; samples with demo accounts)
 services/
   auth/*              AuthService (login/refresh; simulated while mock_auth is true), TokenStorageService, guards, interceptor
   acl/acl.service.ts  loads /assets/data/acl.json (fallback ACL inline): per-role allowedPages, permissions, navigation
-  product|category|brand|metal|jewellery|health   ← real NK API services
+  product|category|brand|metal|jewellery|health|inventory|store-location|store-order|admin-order|
+  admin-dashboard|customer|account|employee|barcode|custom-dress   ← real NK API services
+  storefront, cart     what the shop shows, and the shopping bag
   everything else     legacy hospital app (uses environment.api_url)
+shared-components/*-panel   admin tabs shown with real accounts (extend PanelBase, `@utils/panel-base`)
 models/nk-fashion.model.ts   NK API types and enum label maps (PRODUCT_TYPE_LABELS, JEWELLERY_ITEM_STATUS_LABELS…)
 shared-components/    header, portal-header (title + logged-in user), sidebar (driven by ACL navigation), loader, toaster, error-card
 utils/constants.ts    AppRoutes (+ *_CHILDREN) — add new route paths here
@@ -64,13 +70,14 @@ The portal pages switch views with an internal `activeTab`. Several routes point
 
 ## API
 
-- The spec is in `docs/api/openapi.json` ("NK Fashion API" v1). It covers `/api/brands`, `/api/categories` (+`/tree`), `/api/products` (+`/{id}/variants`), `/api/metaltypes`, `/api/metalpurities`, `/api/metalrates` (+`/current`), `/api/jewellerydetails` and `/api/jewellery-items` (+`/barcode/{barcode}`, `/{id}/status`).
-- NK services call **relative `/api/...` URLs** with `withCredentials: true`. The dev proxy (`proxy.conf.json`) sends `/api` to `https://localhost:7205`. **Note:** the OpenAPI notes list `http://localhost:5173` / `https://localhost:7211`, so check which port the backend really runs on.
+- The spec is in `docs/api/openapi.json`, copied from the backend's `/swagger/v1/swagger.json`. Besides orders, customers, stock, locations, employees and custom dresses, it covers `/api/brands`, `/api/categories` (+`/tree`), `/api/products` (+`/{id}/variants`), `/api/metaltypes`, `/api/metalpurities`, `/api/metalrates` (+`/current`), `/api/jewellerydetails` and `/api/jewellery-items` (+`/barcode/{barcode}`, `/{id}/status`).
+- NK services call **relative `/api/...` URLs** with `withCredentials: true`. The dev proxy (`proxy.conf.json`) sends `/api` and `/uploads` to `http://localhost:5173`. Show errors with `apiErrorMessage` from `@utils/api-error`.
 - Legacy services use `environment.api_url`. `src/environments/environment.ts` has a `target` switch, currently `'dev'`, which points at `http://localhost:5263`.
 - `npm run generate:models` generates code from `rest_api.yml`, which is the **legacy** spec. NK models are written by hand in `nk-fashion.model.ts`, so don't regenerate over them.
 
 - **Money:** prices are in AUD and include 10% GST. Use the `money` pipe, `formatMoney`, `toMoney` and `includedGst` from `@utils/money`; never write a currency symbol or tax rate in a page.
-- **No API yet:** POS sales, refunds and shifts use `PosDataService` (`pos.json` plus `localStorage`), and shop orders use `OrderService` (`orders.json` plus `localStorage`). `environment.mock_data` controls whether the POS may sell demo products and the shop may take demo orders.
+- **Orders:** with real accounts the shop and the register sell through `StoreOrderService` (draft → confirm → complete). Jewellery is sold by the piece (`jewelleryItemId`).
+- **No API yet:** refunds, shifts, discounts, payments, purchase orders, the audit log, wishlist and loyalty. The register's journal and shifts stay on the device (`PosDataService`); demo shop orders use `OrderService` (`orders.json` plus `localStorage`). `environment.mock_data` controls whether the POS may sell demo products and the shop may take demo orders.
 
 ## Recipe for a new NK service
 

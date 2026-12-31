@@ -9,7 +9,11 @@
     </div>
 
     <app-portal-header heading="My Account" roleLabel="Customer">
+      @if (isLive) {
+      Your orders and details
+      } @else {
       Loyalty ID: <strong>{{ loyaltyId }}</strong> · <span class="tier-pill">{{ loyaltyTier }} Tier Member</span> ({{ loyaltyPoints }} Points)
+      }
     </app-portal-header>
     
     <!-- Tab Selectors Bar -->
@@ -20,8 +24,14 @@
       </button>
       <button class="tab-btn" [class.active]="activeTab === 'addresses'" (click)="switchTab('addresses')">
         <i class="material-icons">location_on</i>
-        <span>Address Book</span>
+        <span>{{ isLive ? 'My Details' : 'Address Book' }}</span>
       </button>
+      @if (isLive) {
+      <button class="tab-btn" [class.active]="activeTab === 'custom-dress'" (click)="switchTab('custom-dress')">
+        <i class="material-icons">design_services</i>
+        <span>Custom Dresses</span>
+      </button>
+      } @else {
       <button class="tab-btn" [class.active]="activeTab === 'wishlist'" (click)="switchTab('wishlist')">
         <i class="material-icons">favorite</i>
         <span>Saved Wishlist ({{ wishlistItems.length }})</span>
@@ -30,13 +40,21 @@
         <i class="material-icons">stars</i>
         <span>NK Loyalty Rewards</span>
       </button>
+      }
     </nav>
     
     <!-- Tab Contents -->
     <div class="portal-body">
+      @if (isLive) {
+        @switch (activeTab) {
+          @case ('orders') { <app-customer-account view="orders" /> }
+          @case ('addresses') { <app-customer-account view="profile" /> }
+          @case ('custom-dress') { <app-custom-dress-requests /> }
+        }
+      }
       
       <!-- 1. Orders Tab -->
-      <div class="tab-content" *ngIf="activeTab === 'orders'">
+      <div class="tab-content" *ngIf="activeTab === 'orders' && !isLive">
         <div class="content-header">
           <div>
             <h2>Purchase History & Live Courier Tracking</h2>
@@ -103,7 +121,7 @@
       </div>
       
       <!-- 2. Address Book Tab -->
-      <div class="tab-content" *ngIf="activeTab === 'addresses'">
+      <div class="tab-content" *ngIf="activeTab === 'addresses' && !isLive">
         <div class="content-header">
           <div>
             <h2>My Delivery Addresses</h2>

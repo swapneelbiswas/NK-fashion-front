@@ -10,7 +10,12 @@ export interface OrderItem {
 export interface DeliveryDetails {
   name: string;
   phone: string;
+  /** Street address. */
   address: string;
+  suburb: string;
+  state: string;
+  postcode: string;
+  country: string;
 }
 
 /** An online order. */

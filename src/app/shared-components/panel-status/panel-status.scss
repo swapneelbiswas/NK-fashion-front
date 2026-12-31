@@ -1,0 +1,17 @@
+.status {
+  margin-bottom: 1rem;
+  padding: 0.7rem 1rem;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-primary-subtle);
+
+  &--error {
+    border-color: var(--color-error);
+    color: var(--color-error);
+  }
+
+  &--quiet {
+    border-color: var(--color-border-light);
+    background: none;
+    color: var(--color-text-muted);
+  }
+}

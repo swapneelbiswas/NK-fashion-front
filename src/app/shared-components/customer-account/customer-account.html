@@ -1,0 +1,81 @@
+<h2>{{ view === 'orders' ? 'My orders' : 'My details' }}</h2>
+<app-panel-status [panel]="this" />
+
+@if (order) {
+  <section class="form">
+    <div class="bar">
+      <h3>{{ order.orderNumber }}</h3>
+      <span class="tag">{{ order.status }}</span>
+      <button type="button" (click)="order = null">Close</button>
+    </div>
+    <div class="table">
+      <table>
+        <tbody>
+          @for (item of order.items; track item.id) {
+            <tr>
+              <td>{{ item.productName }} <small>{{ item.sku || item.barcode }}</small></td>
+              <td class="number">{{ item.quantity }} × {{ item.unitPrice | money: order.currencyCode }}</td>
+              <td class="number">{{ item.lineTotal | money: order.currencyCode }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (order.shippingAddressLine1) {
+      <p>
+        Delivery to {{ order.shippingAddressLine1 }}, {{ order.shippingSuburb }} {{ order.shippingState }}
+        {{ order.shippingPostcode }}
+      </p>
+    }
+  </section>
+}
+
+@if (orders) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Order</th><th>Placed</th><th>Status</th><th class="number">Items</th><th class="number">Total</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (row of orders.orders; track row.id) {
+          <tr>
+            <td>{{ row.orderNumber }}</td>
+            <td>{{ row.createdAtUtc | date: 'd MMM y' }}</td>
+            <td><span class="tag">{{ row.status }}</span></td>
+            <td class="number">{{ row.totalItems }}</td>
+            <td class="number">{{ row.grandTotal | money: row.currencyCode }}</td>
+            <td><button type="button" (click)="open(row.id)">Open</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">You have no orders yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (orders.totalPages > 1) {
+    <div class="bar">
+      <button type="button" [disabled]="orders.page <= 1" (click)="loadOrders(orders.page - 1)">Previous</button>
+      <span>Page {{ orders.page }} of {{ orders.totalPages }}</span>
+      <button type="button" [disabled]="orders.page >= orders.totalPages" (click)="loadOrders(orders.page + 1)">Next</button>
+    </div>
+  }
+}
+
+@if (profile) {
+  <form (ngSubmit)="saveProfile()">
+    <p class="notice">{{ profile.email }} {{ profile.phoneNumber }}</p>
+    <div class="bar">
+      <label>First name <input name="first" autocomplete="given-name" maxlength="100" [(ngModel)]="profile.firstName" /></label>
+      <label>Last name <input name="last" autocomplete="family-name" maxlength="100" [(ngModel)]="profile.lastName" /></label>
+    </div>
+    <div class="bar">
+      <label>Street address <input name="line1" autocomplete="address-line1" maxlength="200" [(ngModel)]="profile.addressLine1" /></label>
+      <label>Unit or building <input name="line2" autocomplete="address-line2" maxlength="200" [(ngModel)]="profile.addressLine2" /></label>
+      <label>Suburb <input name="suburb" autocomplete="address-level2" maxlength="100" [(ngModel)]="profile.suburb" /></label>
+      <label>State <input name="state" autocomplete="address-level1" maxlength="50" [(ngModel)]="profile.state" /></label>
+      <label>Postcode <input name="postcode" autocomplete="postal-code" maxlength="15" [(ngModel)]="profile.postcode" /></label>
+      <label>Country <input name="country" autocomplete="country-name" maxlength="100" [(ngModel)]="profile.country" /></label>
+    </div>
+    <button type="submit" class="primary" [disabled]="saving">Save</button>
+  </form>
+}

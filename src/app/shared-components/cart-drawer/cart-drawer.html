@@ -1,0 +1,160 @@
+<!-- Sliding Cart Drawer Panel -->
+<div
+  class="cart-drawer-overlay"
+  [class.active]="cart.isOpen"
+  (click)="close()"
+></div>
+
+<div class="cart-drawer" [class.active]="cart.isOpen" [attr.inert]="cart.isOpen ? null : true">
+  <div class="cart-drawer__header">
+    <h3>Shopping Bag</h3>
+    <button
+      class="close-cart-btn"
+      (click)="close()"
+      aria-label="Close Cart"
+    >
+      <i class="material-icons">close</i>
+    </button>
+  </div>
+
+  <div class="cart-drawer__content">
+    @if (placedOrders.length > 0) {
+    <div class="cart-empty-message" role="status">
+      <i class="material-icons">check_circle</i>
+      <p>Thank you! Your order is placed.</p>
+      @for (order of placedOrders; track order.orderNumber) {
+      <p><strong>{{ order.orderNumber }}</strong>: {{ order.total | money: order.currency }}</p>
+      }
+      @if (isDemoOrder) {
+      <p>Demo order: saved on this device only, not sent to the store.</p>
+      } @else {
+      <p>Please keep this number. We will contact you about delivery.</p>
+      }
+      <button class="shop-btn" (click)="close()">
+        CONTINUE BROWSING
+      </button>
+    </div>
+    } @else if (cart.lines.length === 0) {
+    <div class="cart-empty-message">
+      <i class="material-icons">shopping_bag</i>
+      <p>Your shopping bag is currently empty.</p>
+      <button class="shop-btn" (click)="close()">
+        CONTINUE BROWSING
+      </button>
+    </div>
+    } @else {
+    <div class="cart-items-list">
+      @for (item of cart.lines; track item.id) {
+      <div class="cart-item-row">
+        <div class="cart-item-img">
+          <img [src]="item.image" [alt]="item.name" />
+        </div>
+
+        <div class="cart-item-details">
+          <span class="item-brand">{{ item.brand }}</span>
+          <h4 class="item-name">
+            <a [routerLink]="['/product', item.productId]" (click)="close()">{{ item.name }}</a>
+          </h4>
+          @if (item.option) {
+          <span class="item-option">{{ item.option }}</span>
+          }
+          <span class="item-price">{{ item.price | money: item.currency }}</span>
+
+          <div class="item-qty-row">
+            <div class="qty-selector">
+              <button
+                class="qty-btn"
+                (click)="cart.changeQuantity(item.id, -1)"
+                aria-label="Decrease Qty"
+              >
+                -
+              </button>
+              <span class="qty-value">{{ item.quantity }}</span>
+              <button
+                class="qty-btn"
+                [disabled]="item.isUnique"
+                (click)="cart.changeQuantity(item.id, 1)"
+                aria-label="Increase Qty"
+              >
+                +
+              </button>
+            </div>
+            <button
+              class="remove-item-btn"
+              (click)="cart.remove(item.id)"
+              aria-label="Remove Item"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  @if (cart.lines.length > 0) {
+  <div class="cart-drawer__footer">
+    <div class="total-summary-row">
+      <span class="summary-label">Subtotal (AUD, incl. GST)</span>
+      <span class="summary-value">
+        @for (total of cart.totals; track total.currency) {
+        <span class="summary-amount">{{ total.amount | money: total.currency }}</span>
+        }
+      </span>
+    </div>
+    <p class="tax-shipping-note">Shipping is not included.</p>
+    @if (!canOrder) {
+    <p class="checkout-error" role="status">
+      Online ordering isn't available yet. Please contact the store to buy these items.
+    </p>
+    } @else if (showCheckout) {
+    <form class="checkout-form" (ngSubmit)="placeOrder()">
+      <label>
+        Full name
+        <input name="deliveryName" autocomplete="name" maxlength="100" [(ngModel)]="delivery.name" />
+      </label>
+      <label>
+        Phone
+        <input name="deliveryPhone" type="tel" autocomplete="tel" maxlength="20" [(ngModel)]="delivery.phone" />
+      </label>
+      <label>
+        Street address
+        <input name="deliveryAddress" autocomplete="street-address" maxlength="200" [(ngModel)]="delivery.address" />
+      </label>
+      <div class="checkout-form__pair">
+        <label>
+          Suburb
+          <input name="deliverySuburb" autocomplete="address-level2" maxlength="100" [(ngModel)]="delivery.suburb" />
+        </label>
+        <label>
+          State
+          <input name="deliveryState" autocomplete="address-level1" maxlength="50" [(ngModel)]="delivery.state" />
+        </label>
+        <label>
+          Postcode
+          <input name="deliveryPostcode" autocomplete="postal-code" maxlength="15" [(ngModel)]="delivery.postcode" />
+        </label>
+        <label>
+          Country
+          <input name="deliveryCountry" autocomplete="country-name" maxlength="100" [(ngModel)]="delivery.country" />
+        </label>
+      </div>
+      <p class="tax-shipping-note">Payment: cash on delivery.</p>
+      @if (checkoutError) {
+      <p class="checkout-error" role="alert">{{ checkoutError }}</p>
+      }
+      <button type="submit" class="checkout-action-btn" [disabled]="cart.isLocked">
+        {{ cart.isLocked ? 'PLACING ORDER…' : 'PLACE ORDER' }}
+      </button>
+    </form>
+    } @else {
+    <button class="checkout-action-btn" (click)="startCheckout()">PROCEED TO CHECKOUT</button>
+    }
+    <button class="clear-cart-action-btn" [disabled]="cart.isLocked" (click)="clear()">
+      CLEAR ALL
+    </button>
+  </div>
+  }
+</div>

@@ -6,9 +6,10 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { finalize } from 'rxjs';
+import { environment } from '@env/environment';
 import { RoleAclConfig } from '@models/acl.model';
 import { AuthLoginRequest } from '@models/auth.model';
 // service
@@ -21,6 +22,7 @@ import { SessionSyncService } from '@services/auth/session-sync-service';
 // shared components
 import { LoaderComponent } from '@shared-components/loader/loader';
 import { Toaster } from '@shared-components/toaster/toaster';
+import { apiErrorMessage } from '@utils/api-error';
 import { maxLengthFromConfig } from '@utils/input-validation/common.validator';
 import { HalfWidthInputDirective } from '@utils/input-validation/half-width-input.directive';
 import { VALIDATION_LIMITS } from '@utils/input-validation/validation.config';
@@ -62,7 +64,7 @@ interface DeviceInfo {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, LoaderComponent, Toaster, HalfWidthInputDirective],
+  imports: [CommonModule, ReactiveFormsModule, LoaderComponent, Toaster, HalfWidthInputDirective, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -73,6 +75,9 @@ export class Login implements OnInit {
   public readonly labels = LoginLabels;
 
   deviceInfo: DeviceInfo | undefined;
+
+  /** Customers can create an account when real accounts are used. */
+  public readonly canRegister: boolean = !environment.mock_auth;
 
   passwordVisible = false;
   loading = false;
@@ -197,14 +202,14 @@ export class Login implements OnInit {
         null,
         [
           Validators.required,
-          maxLengthFromConfig(VALIDATION_LIMITS.DEFAULT_TEXT_MAX),
+          maxLengthFromConfig(VALIDATION_LIMITS.EMAIL_MAX),
         ],
       ],
       password: [
         null,
         [
           Validators.required,
-          maxLengthFromConfig(VALIDATION_LIMITS.DEFAULT_TEXT_MAX),
+          maxLengthFromConfig(VALIDATION_LIMITS.LONG_TEXT_MAX),
         ],
       ],
     });
@@ -260,7 +265,7 @@ export class Login implements OnInit {
       },
       error: (err) => {
         console.error('[Login] onLogin error:', err);
-        this.triggerToaster(err.error?.message || ToasterMessages['loginFailed'], 'error');
+        this.triggerToaster(apiErrorMessage(err, ToasterMessages['loginFailed']), 'error');
       },
     });
   }

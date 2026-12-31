@@ -1,9 +1,15 @@
 {
   "/api": {
-    "target": "https://localhost:7205",
+    "target": "http://localhost:5173",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
+  },
+
+  "/uploads": {
+    "target": "http://localhost:5173",
+    "secure": false,
+    "changeOrigin": true
   },
 
   "/stage": {

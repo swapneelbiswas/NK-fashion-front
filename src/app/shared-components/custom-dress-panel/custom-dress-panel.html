@@ -1,0 +1,60 @@
+<h2>Custom dresses</h2>
+<app-panel-status [panel]="this" />
+
+@if (quoted) {
+  <form class="form" (ngSubmit)="sendQuotation()">
+    <h3>Quotation for #{{ quoted.id }}: {{ quoted.outfitType }}</h3>
+    <div class="bar">
+      <label>
+        Price (AUD, incl. GST)
+        <input type="number" min="0" step="0.01" name="price" [(ngModel)]="quotation.quotedPrice" />
+      </label>
+      <label>Deposit <input type="checkbox" name="deposit" [(ngModel)]="quotation.requiresDeposit" /></label>
+      @if (quotation.requiresDeposit) {
+        <label>
+          Deposit in %
+          <input type="number" min="1" max="100" name="percentage" [(ngModel)]="quotation.depositPercentage" />
+        </label>
+      }
+      <label>Note <input name="notes" maxlength="1000" [(ngModel)]="quotation.quotationNotes" /></label>
+      <button type="submit" class="primary" [disabled]="saving">Send</button>
+      <button type="button" (click)="quoted = null">Cancel</button>
+    </div>
+  </form>
+}
+
+@if (orders) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Request</th><th>Size</th><th>Needed by</th><th>Status</th><th class="number">Price</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (order of orders; track order.id) {
+          <tr>
+            <td>#{{ order.id }} {{ order.outfitType }} <small>{{ order.description }}</small></td>
+            <td>
+              {{ order.standardSize }}
+              @for (m of order.measurements; track m.id) {
+                <small>{{ m.measurementName }}: {{ m.value }} {{ m.unit }}</small>
+              }
+            </td>
+            <td>{{ order.requiredDateUtc | date: 'd MMM y' }}</td>
+            <td><span class="tag">{{ order.status }}</span></td>
+            <td class="number">{{ order.quotedPrice ? (order.quotedPrice | money) : null }}</td>
+            <td>
+              @if (canQuote(order)) {
+                <button type="button" (click)="startQuotation(order)">Quote a price</button>
+              }
+              @if (nextStatus[order.status]; as next) {
+                <button type="button" [disabled]="saving" (click)="advance(order, next)">Mark {{ next }}</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">There are no requests yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

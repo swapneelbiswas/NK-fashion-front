@@ -1,0 +1,282 @@
+<header class="shop-header">
+  <a class="shop-header__back" routerLink="/landing">
+    <i class="material-icons">arrow_back</i><span>Back to shop</span>
+  </a>
+  <a class="shop-header__logo" routerLink="/landing" aria-label="NK Fashions home">
+    <img src="/favicon.svg" alt="" width="56" height="56" />
+  </a>
+  <button
+    type="button"
+    class="shop-header__bag"
+    [attr.aria-label]="'Shopping bag, ' + cart.count + ' items'"
+    (click)="cart.isOpen = true"
+  >
+    <i class="material-icons">shopping_bag</i>
+    @if (cart.count > 0) {
+      <span class="shop-header__count">{{ cart.count }}</span>
+    }
+  </button>
+</header>
+
+<main class="page">
+  @switch (state) {
+    @case ('loading') {
+      <div class="details" role="status" aria-label="Loading the product">
+        <div class="skeleton skeleton--photo"></div>
+        <div>
+          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+    }
+    @case ('not-found') {
+      <div class="message">
+        <h1>We can't find this product</h1>
+        <p>It may no longer be sold, or the link is wrong.</p>
+        <a class="button" routerLink="/landing">Browse the collection</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="message" role="alert">
+        <h1>This product couldn't be loaded</h1>
+        <p>Check your connection and try again.</p>
+        <button type="button" class="button" (click)="retry()">Try again</button>
+      </div>
+    }
+    @case ('ready') {
+      @if (product) {
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a routerLink="/landing">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>{{ product.category }}</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ product.name }}</span>
+        </nav>
+
+        <div class="details">
+          <!-- Photos -->
+          <section class="gallery" aria-label="Photos">
+            <div class="gallery__main">
+              <img
+                [src]="activeImage"
+                [alt]="product.name"
+                (error)="activeImage && onImageError(activeImage)"
+              />
+              @if (product.isFeatured) {
+                <span class="gallery__tag">Featured</span>
+              }
+            </div>
+            @if (product.images.length > 1) {
+              <div class="gallery__thumbs">
+                @for (image of product.images; track image; let i = $index) {
+                  <button
+                    type="button"
+                    [class.active]="image === activeImage"
+                    [attr.aria-pressed]="image === activeImage"
+                    [attr.aria-label]="'Show photo ' + (i + 1)"
+                    (click)="activeImage = image"
+                  >
+                    <img [src]="image" alt="" (error)="onImageError(image)" />
+                  </button>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- Buying -->
+          <section class="info">
+            <p class="info__brand">{{ product.brand }}</p>
+            <h1>{{ product.name }}</h1>
+
+            <p class="info__price" aria-live="polite">
+              @if (isSoldOut) {
+                Sold
+              } @else if (price > 0) {
+                {{ isFromPrice ? 'From ' : null }}{{ price | money: product.currencyCode }}
+                <small>incl. GST</small>
+              } @else if (!isSoldByPiece) {
+                Price on request
+              }
+            </p>
+
+            @if (colours.length > 0) {
+              <fieldset class="choice">
+                <legend>
+                  Colour
+                  @if (selectedColour) {
+                    <strong>{{ selectedColour }}</strong>
+                  }
+                </legend>
+                @for (colour of colours; track colour) {
+                  <button
+                    type="button"
+                    [class.active]="colour === selectedColour"
+                    [attr.aria-pressed]="colour === selectedColour"
+                    (click)="selectColour(colour)"
+                  >
+                    {{ colour }}
+                  </button>
+                }
+              </fieldset>
+            }
+
+            @if (sizes.length > 0) {
+              <fieldset class="choice">
+                <legend>
+                  Size
+                  @if (selectedSize) {
+                    <strong>{{ selectedSize }}</strong>
+                  }
+                </legend>
+                @for (size of sizes; track size) {
+                  <button
+                    type="button"
+                    [class.active]="size === selectedSize"
+                    [class.unavailable]="!hasSize(size)"
+                    [attr.aria-pressed]="size === selectedSize"
+                    [title]="hasSize(size) ? size : size + ' is not made in ' + selectedColour"
+                    (click)="selectSize(size)"
+                  >
+                    {{ size }}
+                  </button>
+                }
+              </fieldset>
+            }
+
+            @if (plainOptions.length > 0) {
+              <fieldset class="choice">
+                <legend>Options</legend>
+                @for (option of plainOptions; track option.id) {
+                  <button
+                    type="button"
+                    [class.active]="option === selectedOption"
+                    [attr.aria-pressed]="option === selectedOption"
+                    (click)="selectOption(option)"
+                  >
+                    {{ optionLabel(option) }}
+                  </button>
+                }
+              </fieldset>
+            }
+
+            @if (isSoldByPiece) {
+              <div class="pieces">
+                <h2>Pieces in stock</h2>
+                @if (pieces === null) {
+                  <p>The pieces couldn't be loaded. Please try again later.</p>
+                } @else if (pieces === undefined) {
+                  <p role="status">Loading…</p>
+                } @else {
+                  @for (piece of pieces; track piece.id) {
+                    <a [routerLink]="['/product', piece.id]">
+                      <span>
+                        {{ piece.jewellery?.metalType }} {{ piece.jewellery?.metalPurity }},
+                        {{ piece.jewellery?.netMetalWeightGrams }} g
+                      </span>
+                      <strong>{{ piece.price | money: piece.currencyCode }}</strong>
+                    </a>
+                  } @empty {
+                    <p>No pieces are in stock right now.</p>
+                  }
+                }
+              </div>
+            } @else if (isSoldOut) {
+              <p class="info__note">This single piece is no longer available.</p>
+            } @else if (price > 0) {
+              @if (choiceError) {
+                <p class="info__error" role="alert">{{ choiceError }}</p>
+              }
+              <div class="buy">
+                @if (!product.isUnique) {
+                  <div class="buy__quantity" role="group" aria-label="Quantity">
+                    <button
+                      type="button"
+                      aria-label="One less"
+                      [disabled]="quantity <= 1"
+                      (click)="changeQuantity(-1)"
+                    >
+                      −
+                    </button>
+                    <span aria-live="polite">{{ quantity }}</span>
+                    <button
+                      type="button"
+                      aria-label="One more"
+                      [disabled]="quantity >= maxQuantity"
+                      (click)="changeQuantity(1)"
+                    >
+                      +
+                    </button>
+                  </div>
+                }
+                <button type="button" class="button buy__add" (click)="addToBag()">Add to bag</button>
+              </div>
+              <p class="info__note">Stock is checked when you order.</p>
+            } @else {
+              <p class="info__note">Contact one of our stores to buy this product.</p>
+            }
+
+            <div class="sections">
+              @if (product.description) {
+                <details open>
+                  <summary>Description</summary>
+                  <p class="sections__text">{{ product.description }}</p>
+                </details>
+              }
+              <details open>
+                <summary>Details</summary>
+                <dl>
+                  @for (fact of facts; track fact.label) {
+                    <div>
+                      <dt>{{ fact.label }}</dt>
+                      <dd>{{ fact.value }}</dd>
+                    </div>
+                  }
+                </dl>
+              </details>
+              @if (product.jewellery && !isSoldOut) {
+                <details>
+                  <summary>How the price is made up</summary>
+                  <dl>
+                    <div>
+                      <dt>Metal</dt>
+                      <dd>{{ product.jewellery.goldValue | money: product.currencyCode }}</dd>
+                    </div>
+                    <div>
+                      <dt>Making charge</dt>
+                      <dd>{{ product.jewellery.makingChargeAmount | money: product.currencyCode }}</dd>
+                    </div>
+                    <div>
+                      <dt>Stones</dt>
+                      <dd>{{ product.jewellery.stoneCharge | money: product.currencyCode }}</dd>
+                    </div>
+                  </dl>
+                </details>
+              }
+              <details>
+                <summary>Delivery and returns</summary>
+                <p>
+                  Express delivery within Australia takes 2 to 4 business days, standard delivery 4 to 7.
+                  Unworn items with their tags can be exchanged within 14 days.
+                </p>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        @if (related.length > 0) {
+          <section class="related">
+            <h2>You may also like</h2>
+            <div class="related__grid">
+              @for (item of related; track item.id) {
+                <app-product-card [product]="item" />
+              }
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+</main>
+
+<app-cart-drawer />

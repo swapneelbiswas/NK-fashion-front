@@ -94,6 +94,7 @@
         },
         {
           "label": "Audit & Financial Logs",
+          "liveLabel": "Orders",
           "route": "/admin/bill-closing",
           "page": "bill-closing",
           "icon": "fa-file-invoice-dollar"
@@ -251,12 +252,14 @@
         },
         {
           "label": "Saved Wishlist",
+          "liveLabel": "Custom Dresses",
           "route": "/customer/option-list",
           "page": "option-list",
           "icon": "fa-heart"
         },
         {
           "label": "Address Book",
+          "liveLabel": "My Details",
           "route": "/customer/invoice-confirmation-list",
           "page": "invoice-confirmation-list",
           "icon": "fa-address-book"
@@ -271,6 +274,7 @@
     }
   },
   "aliases": {
+    "superadmin": "admin",
     "leader": "manager",
     "staff": "cashier",
     "hospital-staff": "customer"

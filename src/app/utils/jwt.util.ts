@@ -33,6 +33,24 @@ export function decodeJwt(token: string): JwtPayload | null {
 }
 
 /**
+ * Reads every value of a claim. Employees can have several roles.
+ *
+ * @param payload The decoded JWT payload.
+ * @param claim The claim to read.
+ * @returns The values, or an empty list.
+ */
+export function getClaimValues(
+  payload: JwtPayload | null,
+  claim: keyof typeof CLAIM_NAMES,
+): string[] {
+  for (const name of CLAIM_NAMES[claim]) {
+    const raw: unknown = payload?.[name];
+    if (raw !== undefined && raw !== null) return [raw].flat().map(String);
+  }
+  return [];
+}
+
+/**
  * Reads a claim under any of its known names.
  *
  * @param payload The decoded JWT payload.

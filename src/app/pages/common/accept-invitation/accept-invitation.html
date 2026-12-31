@@ -1,0 +1,22 @@
+<main class="card">
+  <img src="/favicon.svg" alt="NK Fashions" width="72" height="72" />
+  <h1>Join the NK Fashions team</h1>
+  <app-panel-status [panel]="this" />
+  @if (isAccepted) {
+    <p>Sign in as <a routerLink="/cashier">staff</a> or <a routerLink="/admin">administrator</a>.</p>
+  } @else if (isLinkComplete) {
+    <form (ngSubmit)="submit()">
+      <label>
+        Choose a password
+        <input name="password" type="password" autocomplete="new-password" maxlength="100" [(ngModel)]="password" />
+      </label>
+      <label>
+        Repeat the password
+        <input name="repeated" type="password" autocomplete="new-password" maxlength="100" [(ngModel)]="repeated" />
+      </label>
+      <button type="submit" [disabled]="saving">Create my account</button>
+    </form>
+  } @else {
+    <p>This link is incomplete. Open it again from the invitation email, or ask for a new one.</p>
+  }
+</main>

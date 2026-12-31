@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, catchError, map, Observable, of, tap, timeout } from 'rxjs';
+import { environment } from '@env/environment';
 import { AclNavigationItem, RoleAclConfig, RootAclConfig } from '@models/acl.model';
 
 /** Longest that app startup waits for acl.json. */
@@ -60,7 +61,7 @@ const FALLBACK_ACL: RootAclConfig = {
             { label: 'Customer Accounts', route: '/admin/user-hospital-staff', page: 'user-hospital-staff', icon: 'fa-user-check' },
           ],
         },
-        { label: 'Audit & Financial Logs', route: '/admin/bill-closing', page: 'bill-closing', icon: 'fa-file-invoice-dollar' },
+        { label: 'Audit & Financial Logs', liveLabel: 'Orders', route: '/admin/bill-closing', page: 'bill-closing', icon: 'fa-file-invoice-dollar' },
       ],
     },
     manager: {
@@ -167,13 +168,14 @@ const FALLBACK_ACL: RootAclConfig = {
       },
       navigation: [
         { label: 'My Orders & Tracking', route: '/customer/portal', page: 'after-delivery-list', icon: 'fa-box-open' },
-        { label: 'Saved Wishlist', route: '/customer/option-list', page: 'option-list', icon: 'fa-heart' },
-        { label: 'Address Book', route: '/customer/invoice-confirmation-list', page: 'invoice-confirmation-list', icon: 'fa-address-book' },
+        { label: 'Saved Wishlist', liveLabel: 'Custom Dresses', route: '/customer/option-list', page: 'option-list', icon: 'fa-heart' },
+        { label: 'Address Book', liveLabel: 'My Details', route: '/customer/invoice-confirmation-list', page: 'invoice-confirmation-list', icon: 'fa-address-book' },
         { label: 'Back to Shop', route: '/landing', page: 'after-delivery-list', icon: 'fa-store' },
       ],
     },
   },
   aliases: {
+    superadmin: 'admin',
     leader: 'manager',
     staff: 'cashier',
     'hospital-staff': 'customer',
@@ -293,7 +295,10 @@ export class AclService {
    */
   public getNavigation(role: string): AclNavigationItem[] {
     const config: RoleAclConfig | null = this.getRoleConfigSync(role);
-    return config?.navigation || [];
+    return (config?.navigation || []).map((item: AclNavigationItem): AclNavigationItem => ({
+      ...item,
+      label: (!environment.mock_auth && item.liveLabel) || item.label,
+    }));
   }
 
   /**

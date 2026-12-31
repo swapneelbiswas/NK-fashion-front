@@ -24,7 +24,7 @@
               <input
                 type="text"
                 formControlName="userId"
-                [maxlength]="LIMITS.DEFAULT_TEXT_MAX"
+                [maxlength]="LIMITS.EMAIL_MAX"
                 [placeholder]="labels.USER_ID"
                 appHalfWidth
               />
@@ -44,8 +44,7 @@
                 [type]="passwordVisible ? 'text' : 'password'"
                 formControlName="password"
                 [placeholder]="labels.PASSWORD"
-                [maxlength]="LIMITS.DEFAULT_TEXT_MAX"
-                appHalfWidth
+                [maxlength]="LIMITS.LONG_TEXT_MAX"
               />
 
               <button type="button" (click)="togglePassword()" class="eye-btn">
@@ -69,6 +68,9 @@
             {{ labels.LOGIN }}
           </button>
         </div>
+        @if (canRegister && userType === 'customer') {
+          <p class="login-switch">New here? <a routerLink="/register">Create an account</a></p>
+        }
       </form>
     </div>
   </div>

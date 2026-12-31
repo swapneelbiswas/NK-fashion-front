@@ -16,7 +16,13 @@ import { environment } from '@env/environment';
 import { RoleAclConfig } from '@models/acl.model';
 import { AuthLoginRequest } from '@models/auth.model';
 import { DemoUser } from '@models/demo-user.model';
-import { AuthTokenResponse, LoginRequest, RefreshTokenRequest } from '@models/nk-fashion.model';
+import {
+  AuthResponse,
+  AuthTokenResponse,
+  LoginRequest,
+  RefreshTokenRequest,
+  RegisterCustomerRequest,
+} from '@models/nk-fashion.model';
 
 import { AclService } from '@services/acl/acl.service';
 import { AuthState, ROLE_MAP, UserType } from '@services/auth/auth-role';
@@ -25,10 +31,19 @@ import { DemoUserService } from '@services/auth/demo-user.service';
 import { TokenStorageService } from '@services/auth/token-storage.service';
 import { BranchService } from '@services/branch/branch-service';
 import { GlobalUiService } from '@utils/global/global-service';
-import { decodeJwt, getClaim, JwtPayload } from '@utils/jwt.util';
+import { decodeJwt, getClaim, getClaimValues, JwtPayload } from '@utils/jwt.util';
 
 /** Give up on a refresh call after this long, so it can't block the app. */
 const REFRESH_TIMEOUT_MS: number = 15000;
+
+/** Stop waiting for the server to end the session after this long. */
+const LOGOUT_TIMEOUT_MS: number = 3000;
+
+/** Roles from most to least access. A user with several gets the first one. */
+const ROLE_ORDER: UserType[] = ['admin', 'manager', 'cashier', 'customer'];
+
+/** Tokens, with the user's details where the API sends them. */
+type AuthResult = AuthTokenResponse & Partial<AuthResponse>;
 
 /** Names the browser lock that stops two tabs refreshing at once. */
 const REFRESH_LOCK: string = 'nk_auth_refresh';
@@ -45,7 +60,7 @@ export class AuthService {
   private readonly apiUrl: string = '/api/Auth';
 
   /** The refresh in progress, shared by every request waiting on it. */
-  private refreshInFlight$: Observable<string> | null = null;
+  private refreshInFlight$: Observable<AuthResult> | null = null;
 
   constructor(
     private http: HttpClient,
@@ -67,17 +82,47 @@ export class AuthService {
     if (environment.mock_auth) return this.mockLogin(data);
 
     const payload: LoginRequest = {
-      email: data.user_id ?? data.branch_code ?? String(),
+      identifier: (data.user_id ?? data.branch_code ?? String()).trim(),
       password: data.password,
     };
-    return this.http.post<AuthTokenResponse>(`${this.apiUrl}/login`, payload).pipe(
-      map((res: AuthTokenResponse): AuthState => {
-        // Read the role first: an unusable token must not be stored.
-        const state: AuthState = this.stateFromToken(res.accessToken);
-        this.tokens.save(res);
-        return state;
-      }),
-    );
+    return this.http
+      .post<AuthResult>(`${this.apiUrl}/login`, payload)
+      .pipe(map((res: AuthResult): AuthState => this.startSession(res)));
+  }
+
+  /**
+   * Emails a code that proves the address belongs to the new customer.
+   *
+   * @param email Email address.
+   * @returns Observable completing when the code is sent.
+   */
+  sendEmailCode(email: string): Observable<unknown> {
+    return this.http.post<unknown>(`${this.apiUrl}/email/send-otp`, { email });
+  }
+
+  /**
+   * Creates a customer account and signs in.
+   *
+   * @param payload The customer's details with the emailed code.
+   * @returns Observable emitting the new customer's auth state.
+   */
+  register(payload: RegisterCustomerRequest): Observable<AuthState> {
+    return this.http
+      .post<AuthResult>(`${this.apiUrl}/register`, payload)
+      .pipe(map((res: AuthResult): AuthState => this.startSession(res)));
+  }
+
+  /**
+   * Stores the tokens of a user who just signed in.
+   *
+   * @param res Response of the login or registration.
+   * @returns The user's auth state.
+   */
+  private startSession(res: AuthResult): AuthState {
+    // Read the role first: an unusable token must not be stored.
+    const state: AuthState = this.stateFrom(res);
+    this.tokens.save(res);
+    return state;
   }
 
   /**
@@ -87,6 +132,15 @@ export class AuthService {
    * @returns Observable emitting the new access token.
    */
   refresh(): Observable<string> {
+    return this.refreshSession().pipe(map((res: AuthResult): string => res.accessToken));
+  }
+
+  /**
+   * Refreshes the tokens, or joins a refresh that is already running.
+   *
+   * @returns Observable emitting the API's response.
+   */
+  private refreshSession(): Observable<AuthResult> {
     if (!this.refreshInFlight$) {
       this.refreshInFlight$ = defer(() => from(this.withRefreshLock())).pipe(
         finalize((): void => {
@@ -102,9 +156,9 @@ export class AuthService {
    * Runs the refresh while holding a lock shared by all tabs. Tabs share one
    * refresh token, so using it twice at once would invalidate the session.
    *
-   * @returns Promise resolving to the new access token.
+   * @returns Promise resolving to the API's response.
    */
-  private async withRefreshLock(): Promise<string> {
+  private async withRefreshLock(): Promise<AuthResult> {
     // Web Locks only exist on HTTPS and localhost.
     if (!navigator.locks) return this.requestNewTokens();
     return await navigator.locks.request(REFRESH_LOCK, () => this.requestNewTokens());
@@ -113,24 +167,24 @@ export class AuthService {
   /**
    * Calls POST /api/Auth/refresh and replaces both stored tokens.
    *
-   * @returns Promise resolving to the new access token.
+   * @returns Promise resolving to the API's response.
    */
-  private requestNewTokens(): Promise<string> {
+  private requestNewTokens(): Promise<AuthResult> {
     // Read inside the lock: another tab may have just replaced it.
     const refreshToken: string | null = this.tokens.refreshToken;
     if (!refreshToken) return Promise.reject(new Error('No refresh token'));
 
     const payload: RefreshTokenRequest = { refreshToken };
     return firstValueFrom(
-      this.http.post<AuthTokenResponse>(`${this.apiUrl}/refresh`, payload).pipe(
+      this.http.post<AuthResult>(`${this.apiUrl}/refresh`, payload).pipe(
         timeout(REFRESH_TIMEOUT_MS),
-        map((res: AuthTokenResponse): string => {
+        map((res: AuthResult): AuthResult => {
           // Logged out while waiting: don't bring the session back.
           if (this.tokens.refreshToken !== refreshToken) {
             throw new Error('Session changed during refresh');
           }
           this.tokens.save(res);
-          return res.accessToken;
+          return res;
         }),
       ),
     );
@@ -140,25 +194,31 @@ export class AuthService {
    * Builds the auth state from the claims in an access token. The role comes
    * only from the token, never from the login page the user happened to use.
    *
-   * @param accessToken The JWT issued by the backend.
+   * @param res The API's response with the token.
    * @returns The user's auth state.
    */
-  private stateFromToken(accessToken: string): AuthState {
-    const claims: JwtPayload | null = decodeJwt(accessToken);
-    const rawRole: string | null = getClaim(claims, 'role');
-    const role: string | null = rawRole
-      ? this.aclService.resolveCanonicalRole(ROLE_MAP[rawRole] ?? rawRole)
-      : null;
+  private stateFrom(res: AuthResult): AuthState {
+    const claims: JwtPayload | null = decodeJwt(res.accessToken);
+    const rawRoles: string[] = getClaimValues(claims, 'role');
+    const roles: string[] = rawRoles.map((raw: string): string =>
+      this.aclService.resolveCanonicalRole(ROLE_MAP[raw] ?? raw),
+    );
+    const role: UserType | undefined = ROLE_ORDER.find((known: UserType): boolean =>
+      roles.includes(known),
+    );
     const roleAcl: RoleAclConfig | null = role ? this.aclService.getRoleConfigSync(role) : null;
     if (!role || !roleAcl) {
-      throw new Error(`Access token has no known role (got "${rawRole}")`);
+      throw new Error(`Access token has no known role (got "${rawRoles.join(', ')}")`);
     }
 
     const loginId: string | null = getClaim(claims, 'email') ?? getClaim(claims, 'nameidentifier');
+    const fullName: string = `${res.firstName ?? String()} ${res.lastName ?? String()}`.trim();
     return {
-      role: role as UserType,
-      user_name: getClaim(claims, 'name') ?? loginId ?? roleAcl.name,
+      role,
+      user_name: fullName || (getClaim(claims, 'name') ?? loginId ?? roleAcl.name),
       login_id: loginId ?? undefined,
+      customer_id: res.customerId || undefined,
+      is_super_admin: rawRoles.includes('SuperAdmin'),
       allowedPages: roleAcl.allowedPages,
       allowedActions: ['create', 'read', 'update', 'delete'],
       permissions: roleAcl.permissions as Record<string, boolean>,
@@ -210,8 +270,8 @@ export class AuthService {
         this.tokens.clear();
         return of(null);
       }
-      return this.refresh().pipe(
-        map((accessToken: string): AuthState => this.stateFromToken(accessToken)),
+      return this.refreshSession().pipe(
+        map((res: AuthResult): AuthState => this.stateFrom(res)),
         catchError((err: unknown): Observable<null> => {
           console.warn('[AuthService] Could not restore the session:', err);
           this.clearSession();
@@ -243,13 +303,25 @@ export class AuthService {
   }
 
   /**
-   * Logs out by discarding the stored session.
+   * Logs out by discarding the stored session and ending it on the server.
+   * If the server can't be reached, the user is still logged out here.
    *
    * @returns Observable that completes when logout succeeds
    */
   logout(): Observable<void> {
+    const refreshToken: string | null = this.tokens.refreshToken;
     this.clearSession();
-    return of(undefined);
+    if (!refreshToken) return of(undefined);
+
+    const payload: RefreshTokenRequest = { refreshToken };
+    return this.http.post<unknown>(`${this.apiUrl}/logout`, payload).pipe(
+      timeout(LOGOUT_TIMEOUT_MS),
+      map((): void => undefined),
+      catchError((err: unknown): Observable<void> => {
+        console.warn('[AuthService] The server did not end the session:', err);
+        return of(undefined);
+      }),
+    );
   }
 
   /**
