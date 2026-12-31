@@ -1,0 +1,30 @@
+<main class="card">
+  <a routerLink="/landing" aria-label="NK Fashions home">
+    <img src="/favicon.svg" alt="" width="72" height="72" />
+  </a>
+  <h1>Create an account</h1>
+  <app-panel-status [panel]="this" />
+  <form (ngSubmit)="submit()">
+    <label>First name <input name="first" autocomplete="given-name" maxlength="100" [(ngModel)]="firstName" /></label>
+    <label>Last name <input name="last" autocomplete="family-name" maxlength="100" [(ngModel)]="lastName" /></label>
+    <label>
+      Email
+      <input name="email" type="email" autocomplete="email" maxlength="254" [readonly]="isCodeSent" [(ngModel)]="email" />
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" autocomplete="new-password" maxlength="100" [(ngModel)]="password" />
+    </label>
+    @if (isCodeSent) {
+      <label>
+        Code from the email
+        <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" [(ngModel)]="code" />
+      </label>
+    }
+    <button type="submit" [disabled]="saving">{{ isCodeSent ? 'Create account' : 'Email me a code' }}</button>
+    @if (isCodeSent) {
+      <button type="button" class="quiet" (click)="changeEmail()">Change the email or get a new code</button>
+    }
+  </form>
+  <p>Already have an account? <a routerLink="/customer">Sign in</a></p>
+</main>

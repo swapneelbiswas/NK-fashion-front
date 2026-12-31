@@ -21,8 +21,9 @@ import {
 import { decodeJwt } from '@utils/jwt.util';
 import { CommonLabels } from '@utils/ln/jp-localization';
 
-/** Endpoints where a 401 means bad credentials, not an expired session. */
-const TOKEN_ENDPOINTS: RegExp = /^\/api\/auth\/(login|refresh)$/i;
+/** Endpoints that work without a session. A 401 from them means bad credentials. */
+const TOKEN_ENDPOINTS: RegExp =
+  /^\/api\/(auth\/(login|refresh|logout|register|email\/[\w-]+)|admin\/users\/accept-invitation)$/i;
 
 /**
  * Checks that a request goes to our own API, so tokens are never sent elsewhere.
@@ -103,6 +104,8 @@ export const authInterceptor: HttpInterceptorFn = (
   return next(withToken(req, sentToken)).pipe(
     catchError((error: HttpErrorResponse): Observable<HttpEvent<unknown>> => {
       if (error.status !== 401) return throwError(() => error);
+      // Demo accounts have no token, so the API refuses them. They stay signed in.
+      if (environment.mock_auth && !sentToken && !tokens.refreshToken) return throwError(() => error);
       if (!tokens.refreshToken || !isTokenExpired(error, sentToken)) return endSession(error);
 
       const retry: (token: string) => Observable<HttpEvent<unknown>> = (token) =>
@@ -142,7 +145,7 @@ function expireSession(injector: Injector): void {
   authState.clear();
 
   const isPublicPage: boolean =
-    !path || path === '/' || path.startsWith('/landing') || path.startsWith('/login');
+    !path || path === '/' || /^\/(landing|login|product|register|accept-invitation)\b/.test(path);
   if (isPublicPage) return;
 
   const loginPage: string = `/${injector.get(AclService).resolveCanonicalRole(role)}`;

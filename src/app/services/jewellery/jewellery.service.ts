@@ -7,7 +7,9 @@ import {
   GetJewelleryItemsQuery,
   JewelleryDetailResponse,
   JewelleryItemResponse,
+  JewelleryStockMovementResponse,
   PagedJewelleryItemResponse,
+  ReceiveJewelleryStockRequest,
   UpdateJewelleryItemStatusRequest,
 } from '@models/nk-fashion.model';
 
@@ -18,6 +20,7 @@ import {
 export class JewelleryService {
   private readonly detailsUrl: string = '/api/jewellerydetails';
   private readonly itemsUrl: string = '/api/jewellery-items';
+  private readonly stockUrl: string = '/api/jewellery-stock';
 
   constructor(private readonly http: HttpClient) {}
 
@@ -168,5 +171,26 @@ export class JewelleryService {
       { withCredentials: true },
     );
   }
-}
 
+  /**
+   * Puts a new piece in stock at a store. It can't be ordered before that.
+   *
+   * @param payload The piece and the store.
+   * @returns Observable completing when it is saved.
+   */
+  public receiveStock(payload: ReceiveJewelleryStockRequest): Observable<unknown> {
+    return this.http.post<unknown>(`${this.stockUrl}/receive`, payload, { withCredentials: true });
+  }
+
+  /**
+   * Lists the stock movements of a piece.
+   *
+   * @param id Jewellery item identifier.
+   * @returns Observable emitting the movements.
+   */
+  public getStockHistory(id: number): Observable<JewelleryStockMovementResponse[]> {
+    return this.http.get<JewelleryStockMovementResponse[]>(`${this.stockUrl}/${id}/history`, {
+      withCredentials: true,
+    });
+  }
+}

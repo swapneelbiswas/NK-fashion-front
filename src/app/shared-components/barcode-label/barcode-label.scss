@@ -1,0 +1,12 @@
+button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--color-border-medium);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+small {
+  display: block;
+  color: var(--color-error);
+}

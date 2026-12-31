@@ -3,8 +3,11 @@ import { Routes } from '@angular/router';
 // Premium NK Fashions components
 import { AdminDashboard } from '@pages/admin/dashboard/dashboard';
 import { PosTerminal } from '@pages/cashier/terminal/terminal';
+import { AcceptInvitation } from '@pages/common/accept-invitation/accept-invitation';
 import { Landing } from '@pages/common/landing/landing';
 import { Login } from '@pages/common/login/login';
+import { ProductDetails } from '@pages/common/product-details/product-details';
+import { Register } from '@pages/common/register/register';
 import { CustomerPortal } from '@pages/customer/portal/portal';
 import { ManagerDashboard } from '@pages/manager/dashboard/dashboard';
 
@@ -27,6 +30,20 @@ export const routes: Routes = [
     path: AppRoutes.LANDING,
     canActivate: [GuestGuard],
     component: Landing,
+  },
+  {
+    path: `${AppRoutes.PRODUCT}/:id`,
+    canActivate: [GuestGuard],
+    component: ProductDetails,
+  },
+  {
+    path: AppRoutes.REGISTER,
+    canActivate: [GuestGuard],
+    component: Register,
+  },
+  {
+    path: AppRoutes.ACCEPT_INVITATION,
+    component: AcceptInvitation,
   },
   {
     path: AppRoutes.LOGIN,

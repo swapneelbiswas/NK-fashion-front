@@ -35,6 +35,9 @@ const ROLE_HOME: Record<UserType, string> = {
 const PUBLIC_PREFIXES: string[] = [
   `/${AppRoutes.LANDING}`,
   '/login',
+  `/${AppRoutes.PRODUCT}`,
+  `/${AppRoutes.REGISTER}`,
+  `/${AppRoutes.ACCEPT_INVITATION}`,
   `/${AppRoutes.ADMIN}`,
   `/${AppRoutes.MANAGER}`,
   `/${AppRoutes.CASHIER}`,
@@ -115,7 +118,10 @@ export class RoleRouteEnforcer {
     if (!ownSegment || url.startsWith(`/${ownSegment}`)) return;
 
     // Customers can keep shopping while signed in.
-    if (ownSegment === AppRoutes.CUSTOMER && url.startsWith(`/${AppRoutes.LANDING}`)) return;
+    const isShop: boolean = [AppRoutes.LANDING, AppRoutes.PRODUCT].some((path: string): boolean =>
+      url.startsWith(`/${path}`),
+    );
+    if (ownSegment === AppRoutes.CUSTOMER && isShop) return;
 
     this.router.navigateByUrl(ROLE_HOME[state.role]);
   }

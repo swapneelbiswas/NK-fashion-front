@@ -1,0 +1,68 @@
+<div class="bar">
+  <h2>Staff accounts</h2>
+  <button type="button" class="primary" (click)="startInvitation()">Invite someone</button>
+</div>
+<app-panel-status [panel]="this" />
+
+@if (invitation) {
+  <form class="form" (ngSubmit)="invite()">
+    <h3>Invitation by email</h3>
+    <div class="bar">
+      <label>Full name <input name="name" maxlength="150" [(ngModel)]="invitation.fullName" /></label>
+      <label>Email <input name="email" type="email" maxlength="254" [(ngModel)]="invitation.email" /></label>
+      <label>
+        Role
+        <select name="role" [(ngModel)]="invitation.role">
+          <option>Staff</option>
+          @if (isOwner) {
+            <option>Admin</option>
+          }
+        </select>
+      </label>
+      <button type="submit" class="primary" [disabled]="saving">Send</button>
+      <button type="button" (click)="invitation = null">Cancel</button>
+    </div>
+  </form>
+}
+
+@if (employees) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (employee of employees; track employee.id) {
+          <tr>
+            <td>{{ employee.fullName }}</td>
+            <td>{{ employee.email }}</td>
+            <td>{{ employee.role }}</td>
+            <td>
+              <span class="tag">
+                {{ !employee.isActive ? 'Blocked' : employee.emailConfirmed ? 'Active' : 'Invited' }}
+              </span>
+            </td>
+            <td>
+              @if (isOwner && employee.role !== 'SuperAdmin') {
+                <div class="actions">
+                  <button
+                    type="button"
+                    [disabled]="saving"
+                    (click)="setRole(employee, employee.role === 'Admin' ? 'Staff' : 'Admin')"
+                  >
+                    Make {{ employee.role === 'Admin' ? 'staff' : 'admin' }}
+                  </button>
+                  <button type="button" class="danger" [disabled]="saving" (click)="toggleActive(employee)">
+                    {{ employee.isActive ? 'Block' : 'Activate' }}
+                  </button>
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">There are no staff accounts yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

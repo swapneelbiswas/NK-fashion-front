@@ -3,6 +3,8 @@
  */
 export interface AclNavigationItem {
   label: string;
+  /** Label with real accounts, where the page shows something else. */
+  liveLabel?: string;
   route: string | null;
   page: string;
   icon: string;

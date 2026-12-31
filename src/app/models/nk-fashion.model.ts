@@ -14,7 +14,8 @@ export interface ErrorMessage {
  * Payload for signing in (POST /api/Auth/login).
  */
 export interface LoginRequest {
-  email: string;
+  /** Email address or phone number. */
+  identifier: string;
   password: string;
 }
 
@@ -34,12 +35,45 @@ export interface AuthTokenResponse {
 }
 
 /**
- * Product classification enum (1 = Clothing, 2 = Jewellery, 3 = Accessories).
+ * Full response of the login, registration and refresh endpoints.
+ */
+export interface AuthResponse extends AuthTokenResponse {
+  accessTokenExpiresAtUtc: string;
+  refreshTokenExpiresAtUtc: string;
+  userId: string;
+  /** 0 for employees. */
+  customerId: number;
+  email?: string | null;
+  phoneNumber?: string | null;
+  /** Empty for employees. */
+  firstName: string;
+  lastName: string;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+  roles: string[];
+}
+
+/**
+ * Payload for POST /api/Auth/register. Needs an email with its code, a phone
+ * number with its Firebase token, or both.
+ */
+export interface RegisterCustomerRequest {
+  firstName: string;
+  lastName: string;
+  password: string;
+  email?: string;
+  emailOtp?: string;
+  phoneNumber?: string;
+  firebaseIdToken?: string;
+}
+
+/**
+ * Product classification enum as the API writes it.
  */
 export enum ProductType {
-  Clothing = 1,
-  Jewellery = 2,
-  Accessories = 3,
+  Clothing = 'Clothing',
+  Jewellery = 'Jewellery',
+  Accessories = 'Accessories',
 }
 
 /**
@@ -52,11 +86,11 @@ export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
 };
 
 /**
- * Pricing method for jewellery variants (1 = FixedPrice, 2 = WeightBased).
+ * Pricing method for jewellery variants as the API writes it.
  */
 export enum JewelleryPricingMethod {
-  FixedPrice = 1,
-  WeightBased = 2,
+  FixedPrice = 'FixedPrice',
+  WeightBased = 'WeightBased',
 }
 
 /**
@@ -71,27 +105,21 @@ export const JEWELLERY_PRICING_METHOD_LABELS: Record<JewelleryPricingMethod, str
  * Inventory status enum for individually tracked jewellery items.
  */
 export enum JewelleryItemStatus {
-  InStock = 1,
-  Reserved = 2,
-  Sold = 3,
-  Returned = 4,
-  Damaged = 5,
-  Transferred = 6,
+  InStock = 'InStock',
+  Reserved = 'Reserved',
+  Sold = 'Sold',
+  Returned = 'Returned',
+  Damaged = 'Damaged',
+  Transferred = 'Transferred',
 }
 
 /**
  * String status returned by JewelleryItemResponse.status.
  */
-export type JewelleryItemStatusName =
-  | 'InStock'
-  | 'Reserved'
-  | 'Sold'
-  | 'Returned'
-  | 'Damaged'
-  | 'Transferred';
+export type JewelleryItemStatusName = `${JewelleryItemStatus}`;
 
 /**
- * Display labels for JewelleryItemStatus numeric values.
+ * Display labels for JewelleryItemStatus values.
  */
 export const JEWELLERY_ITEM_STATUS_LABELS: Record<JewelleryItemStatus, JewelleryItemStatusName> = {
   [JewelleryItemStatus.InStock]: 'InStock',
@@ -183,6 +211,22 @@ export interface ProductResponse {
   isActive: boolean;
   isFeatured: boolean;
   createdAtUtc: string;
+  /** Always empty in create and update responses. */
+  images?: ProductImageResponse[];
+}
+
+/**
+ * Photo of a product. `imageUrl` is relative to the API's address.
+ */
+export interface ProductImageResponse {
+  id: number;
+  productId: number;
+  imageUrl: string;
+  altText?: string | null;
+  displayOrder: number;
+  isPrimary: boolean;
+  fileSizeBytes: number;
+  createdAtUtc: string;
 }
 
 /**
@@ -234,6 +278,7 @@ export interface ProductVariantResponse {
   price: number;
   isActive: boolean;
   createdAtUtc: string;
+  barcode?: string | null;
 }
 
 /**
@@ -442,6 +487,510 @@ export interface CreateJewelleryItemRequest {
  */
 export interface UpdateJewelleryItemStatusRequest {
   status: JewelleryItemStatus;
+}
+
+/** A shop or warehouse (/api/store-locations). */
+export interface StoreLocationResponse {
+  id: number;
+  name: string;
+  code: string;
+  locationType: string;
+  isActive: boolean;
+}
+
+/** Payload for creating a store location. */
+export interface CreateStoreLocationRequest {
+  name: string;
+  code: string;
+  locationType: string;
+}
+
+/** Payload for updating a store location. */
+export interface UpdateStoreLocationRequest extends CreateStoreLocationRequest {
+  isActive: boolean;
+}
+
+/** Stock of one variant at one location (GET /api/inventory). */
+export interface InventoryBalanceResponse {
+  productVariantId: number;
+  sku: string;
+  productName: string;
+  size?: string | null;
+  colour?: string | null;
+  storeLocationId: number;
+  storeLocationName: string;
+  quantityOnHand: number;
+  quantityReserved: number;
+  quantityAvailable: number;
+  barcode?: string | null;
+}
+
+/** Filters for stock levels and stock history. */
+export interface InventoryQuery {
+  storeLocationId?: number;
+  productVariantId?: number;
+}
+
+/** Payload for receiving stock. */
+export interface ReceiveStockRequest {
+  productVariantId: number;
+  storeLocationId: number;
+  quantity: number;
+  reference?: string;
+  notes?: string;
+}
+
+/** Payload for correcting stock. */
+export interface AdjustStockRequest {
+  productVariantId: number;
+  storeLocationId: number;
+  /** Positive to add, negative to remove. */
+  quantityChange: number;
+  reason: string;
+}
+
+/** Payload for moving stock. It takes effect immediately. */
+export interface TransferStockRequest {
+  productVariantId: number;
+  fromStoreLocationId: number;
+  toStoreLocationId: number;
+  quantity: number;
+  reference?: string;
+  notes?: string;
+}
+
+/** One entry of the stock history. */
+export interface StockMovementResponse {
+  id: number;
+  productVariantId: number;
+  sku: string;
+  productName: string;
+  storeLocationId: number;
+  storeLocationName: string;
+  movementType: string;
+  quantityChange: number;
+  reference: string;
+  notes: string;
+  createdAtUtc: string;
+}
+
+/** Payload for putting a jewellery piece in stock (POST /api/jewellery-stock/receive). */
+export interface ReceiveJewelleryStockRequest {
+  jewelleryItemId: number;
+  storeLocationId: number;
+  reference?: string;
+  notes?: string;
+}
+
+/** One entry of a jewellery piece's stock history. */
+export interface JewelleryStockMovementResponse {
+  id: number;
+  jewelleryItemId: number;
+  barcode: string;
+  productName: string;
+  storeLocationId: number;
+  storeLocationName: string;
+  movementType: string;
+  quantityChange: number;
+  reference: string;
+  notes: string;
+  createdAtUtc: string;
+}
+
+/** What a barcode belongs to (GET /api/barcodes/{barcode}). */
+export interface BarcodeLookupResponse {
+  barcode: string;
+  itemType: 'Product' | 'Jewellery';
+  productId: number;
+  productName: string;
+  productVariantId?: number | null;
+  sku?: string | null;
+  size?: string | null;
+  colour?: string | null;
+  jewelleryItemId?: number | null;
+  metalType?: string | null;
+  metalPurity?: string | null;
+  price: number;
+  status: string;
+}
+
+/** Barcode created for a variant. */
+export interface VariantBarcodeResponse {
+  productVariantId: number;
+  barcode: string;
+}
+
+/** Customer record (/api/customers). */
+export interface CustomerResponse {
+  id: number;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  phone: string;
+  email?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  suburb?: string | null;
+  state?: string | null;
+  postcode?: string | null;
+  country?: string | null;
+  notes?: string | null;
+  isActive: boolean;
+  createdAtUtc: string;
+  updatedAtUtc?: string | null;
+}
+
+/** Payload for creating a customer. */
+export interface CreateCustomerRequest {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email?: string | null;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  suburb?: string | null;
+  state?: string | null;
+  postcode?: string | null;
+  country?: string | null;
+  notes?: string | null;
+}
+
+/** Payload for updating a customer. */
+export interface UpdateCustomerRequest extends CreateCustomerRequest {
+  isActive: boolean;
+}
+
+/** Filters for GET /api/customers. */
+export interface CustomerQuery {
+  search?: string;
+  isActive?: boolean;
+  page?: number;
+  pageSize?: number;
+}
+
+export type OrderChannel = 'Online' | 'POS' | 'Admin';
+
+export type OrderStatus =
+  | 'Draft'
+  | 'PendingPayment'
+  | 'Confirmed'
+  | 'Processing'
+  | 'Completed'
+  | 'Cancelled';
+
+/** Order line: a product variant or one jewellery piece, never both. */
+export interface CreateOrderItemRequest {
+  productVariantId?: number;
+  jewelleryItemId?: number;
+  quantity: number;
+}
+
+/** Payload for POST /api/orders. The new order is a draft. */
+export interface CreateOrderRequest {
+  customerId?: number;
+  storeLocationId: number;
+  channel: OrderChannel;
+  items: CreateOrderItemRequest[];
+  notes?: string;
+  shippingAddressLine1?: string;
+  shippingAddressLine2?: string;
+  shippingSuburb?: string;
+  shippingState?: string;
+  shippingPostcode?: string;
+  shippingCountry?: string;
+}
+
+/** Line of an order. */
+export interface OrderItemResponse {
+  id: number;
+  productVariantId?: number | null;
+  jewelleryItemId?: number | null;
+  productName: string;
+  sku?: string | null;
+  barcode?: string | null;
+  quantity: number;
+  unitPrice: number;
+  discountAmount: number;
+  taxAmount: number;
+  lineTotal: number;
+}
+
+/** Fields that every order response has. */
+export interface OrderSummary {
+  id: number;
+  orderNumber: string;
+  channel: OrderChannel;
+  status: OrderStatus;
+  currencyCode: string;
+  grandTotal: number;
+  createdAtUtc: string;
+}
+
+/** Order with its lines (/api/orders and /api/admin/orders/{id}). */
+export interface OrderResponse extends OrderSummary {
+  customerId?: number | null;
+  customerName: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  storeLocationId?: number | null;
+  subtotal: number;
+  discountTotal: number;
+  taxTotal: number;
+  shippingTotal: number;
+  confirmedAtUtc?: string | null;
+  completedAtUtc?: string | null;
+  cancelledAtUtc?: string | null;
+  items: OrderItemResponse[];
+  requiresDelivery: boolean;
+  trackingNumber?: string | null;
+  trackingProvider?: string | null;
+  trackingUrl?: string | null;
+  dispatchedAtUtc?: string | null;
+  cancellationReason?: string | null;
+}
+
+/** Row of GET /api/admin/orders. */
+export interface AdminOrderListItem extends OrderSummary {
+  customerName: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+}
+
+/** Filters for GET /api/admin/orders. */
+export interface AdminOrderQuery {
+  search?: string;
+  status?: OrderStatus;
+  channel?: OrderChannel;
+  fromUtc?: string;
+  toUtc?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/** Page of GET /api/admin/orders. */
+export interface PagedAdminOrders {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  items: AdminOrderListItem[];
+}
+
+/** Payload for PUT /api/admin/orders/{id}/delivery. */
+export interface UpdateOrderDeliveryRequest {
+  requiresDelivery: boolean;
+  trackingProvider?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+}
+
+/** Row of GET /api/account/orders. */
+export interface CustomerOrderResponse extends OrderSummary {
+  subtotal: number;
+  discountTotal: number;
+  taxTotal: number;
+  shippingTotal: number;
+  totalItems: number;
+  completedAtUtc?: string | null;
+}
+
+/** The signed-in customer's order with its lines. */
+export interface CustomerOrderDetailResponse extends CustomerOrderResponse {
+  customerName: string;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  shippingAddressLine1?: string | null;
+  shippingAddressLine2?: string | null;
+  shippingSuburb?: string | null;
+  shippingState?: string | null;
+  shippingPostcode?: string | null;
+  shippingCountry?: string | null;
+  notes?: string | null;
+  items: OrderItemResponse[];
+}
+
+/** Page of GET /api/account/orders. */
+export interface PagedCustomerOrders {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  orders: CustomerOrderResponse[];
+}
+
+/** Payload for PUT /api/account/profile. Fields left out are cleared. */
+export interface UpdateCustomerProfileRequest {
+  firstName: string;
+  lastName: string;
+  addressLine1?: string | null;
+  addressLine2?: string | null;
+  suburb?: string | null;
+  state?: string | null;
+  postcode?: string | null;
+  country?: string | null;
+}
+
+/** The signed-in customer (GET /api/account/profile). */
+export interface CustomerProfileResponse extends UpdateCustomerProfileRequest {
+  customerId: number;
+  email?: string | null;
+  phoneNumber?: string | null;
+  emailVerified: boolean;
+  phoneVerified: boolean;
+}
+
+export type EmployeeRole = 'Admin' | 'Staff';
+
+/** Employee account (/api/admin/users). */
+export interface EmployeeResponse {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  isActive: boolean;
+  emailConfirmed: boolean;
+}
+
+/** Payload for inviting an employee by email. */
+export interface CreateEmployeeRequest {
+  email: string;
+  fullName: string;
+  role: EmployeeRole;
+}
+
+/** Payload for accepting an employee invitation. */
+export interface AcceptInvitationRequest {
+  userId: string;
+  token: string;
+  password: string;
+}
+
+/** Period for the dashboard figures. */
+export interface DashboardPeriod {
+  fromUtc?: string;
+  toUtc?: string;
+}
+
+/** Figures of GET /api/admin/dashboard/overview. */
+export interface DashboardOverviewResponse {
+  totalOrders: number;
+  totalSales: number;
+  averageOrderValue: number;
+  totalCustomers: number;
+  totalProducts: number;
+  lowStockVariants: number;
+  outOfStockVariants: number;
+  fromUtc: string;
+  toUtc: string;
+}
+
+/** Sales of one day. */
+export interface DailySalesResponse {
+  date: string;
+  orderCount: number;
+  sales: number;
+}
+
+/** Row of the recent orders on the dashboard. */
+export interface RecentOrderResponse {
+  id: number;
+  orderNumber: string;
+  customerName: string;
+  customerEmail?: string | null;
+  channel: string;
+  status: string;
+  grandTotal: number;
+  createdAtUtc: string;
+}
+
+/** Variant that is running out at a location. */
+export interface LowStockResponse {
+  productVariantId: number;
+  productName: string;
+  sku: string;
+  size?: string | null;
+  colour?: string | null;
+  storeLocation: string;
+  quantityOnHand: number;
+  quantityReserved: number;
+  quantityAvailable: number;
+}
+
+/** Best-selling product. */
+export interface TopSellingProductResponse {
+  productName: string;
+  quantitySold: number;
+  revenue: number;
+}
+
+export type CustomDressMeasurementType = 'StandardSize' | 'CustomMeasurements';
+
+export type CustomDressOrderStatus =
+  | 'Submitted'
+  | 'UnderReview'
+  | 'QuotationSent'
+  | 'AwaitingCustomerApproval'
+  | 'Approved'
+  | 'Rejected'
+  | 'AwaitingDeposit'
+  | 'DepositPaid'
+  | 'InProduction'
+  | 'ReadyForCollection'
+  | 'Completed'
+  | 'Cancelled';
+
+/** One body measurement of a custom dress. */
+export interface CustomDressMeasurement {
+  measurementName: string;
+  value: number;
+  unit: string;
+  notes?: string | null;
+}
+
+/** Payload for requesting a custom dress. */
+export interface CreateCustomDressOrderRequest {
+  outfitType: string;
+  description?: string | null;
+  measurementType: CustomDressMeasurementType;
+  standardSize?: string | null;
+  requiredDateUtc?: string | null;
+  measurements: CustomDressMeasurement[];
+}
+
+/** Reference picture of a custom dress. The file needs the customer's token. */
+export interface CustomDressImageResponse {
+  id: number;
+  imageUrl: string;
+  originalFileName?: string | null;
+  uploadedAtUtc: string;
+}
+
+/** Custom dress order. */
+export interface CustomDressOrderResponse {
+  id: number;
+  customerId: number;
+  outfitType: string;
+  description?: string | null;
+  measurementType: CustomDressMeasurementType;
+  standardSize?: string | null;
+  status: CustomDressOrderStatus;
+  quotedPrice?: number | null;
+  depositAmount?: number | null;
+  depositPercentage?: number | null;
+  amountPaid?: number | null;
+  requiredDateUtc?: string | null;
+  createdAtUtc: string;
+  measurements: Array<CustomDressMeasurement & { id: number }>;
+  images: CustomDressImageResponse[];
+}
+
+/** Payload for quoting a custom dress. Give the deposit as an amount or a percentage. */
+export interface CustomDressQuotationRequest {
+  quotedPrice: number;
+  quotationNotes?: string | null;
+  requiresDeposit: boolean;
+  depositAmount?: number | null;
+  depositPercentage?: number | null;
 }
 
 /**

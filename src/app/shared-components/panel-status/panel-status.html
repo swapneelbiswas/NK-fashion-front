@@ -1,0 +1,9 @@
+@if (panel.error) {
+  <p class="status status--error" role="alert">{{ panel.error }}</p>
+}
+@if (panel.message) {
+  <p class="status" role="status">{{ panel.message }}</p>
+}
+@if (panel.loading) {
+  <p class="status status--quiet" role="status">Loading…</p>
+}

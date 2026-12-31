@@ -126,6 +126,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "api": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.api.ts"
+                }
+              ],
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
             }
           },
           "defaultConfiguration": "dev"
@@ -145,6 +156,10 @@
             },
             "development": {
               "buildTarget": "nk-fashion:build:development",
+              "proxyConfig": "proxy.conf.json"
+            },
+            "api": {
+              "buildTarget": "nk-fashion:build:api",
               "proxyConfig": "proxy.conf.json"
             }
           },

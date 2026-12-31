@@ -1,0 +1,143 @@
+<h2>Stock</h2>
+<div class="bar">
+  <label>
+    Location
+    <select [(ngModel)]="locationId" (ngModelChange)="reload()">
+      <option [ngValue]="null">All</option>
+      @for (location of data?.locations; track location.id) {
+        <option [ngValue]="location.id">{{ location.name }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    {{ lowStock }} or fewer
+    <input type="checkbox" [(ngModel)]="onlyLow" />
+  </label>
+  <button type="button" class="primary" (click)="start('receive')">Receive stock</button>
+</div>
+<app-panel-status [panel]="this" />
+
+@if (form) {
+  <form class="form" (ngSubmit)="submit()">
+    <h3>
+      @switch (form.action) {
+        @case ('receive') { Receive stock }
+        @case ('adjust') { Correct stock }
+        @case ('transfer') { Move stock }
+      }
+      @if (form.label) { : {{ form.label }} }
+    </h3>
+    <div class="bar">
+      @if (!form.label) {
+        <label>
+          Product
+          <select name="product" [(ngModel)]="form.productId" (ngModelChange)="loadVariants()">
+            <option [ngValue]="null">Choose…</option>
+            @for (product of products; track product.id) {
+              <option [ngValue]="product.id">{{ product.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Variant
+          <select name="variant" [(ngModel)]="form.variantId">
+            <option [ngValue]="null">Choose…</option>
+            @for (variant of variants; track variant.id) {
+              <option [ngValue]="variant.id">{{ variant.sku }} {{ variant.size }} {{ variant.colour }}</option>
+            }
+          </select>
+        </label>
+      }
+      <label>
+        {{ form.action === 'transfer' ? 'From' : 'Location' }}
+        <select name="location" [(ngModel)]="form.locationId" [disabled]="!!form.label">
+          <option [ngValue]="null">Choose…</option>
+          @for (location of data?.locations; track location.id) {
+            <option [ngValue]="location.id">{{ location.name }}</option>
+          }
+        </select>
+      </label>
+      @if (form.action === 'transfer') {
+        <label>
+          To
+          <select name="to" [(ngModel)]="form.toLocationId">
+            <option [ngValue]="null">Choose…</option>
+            @for (location of data?.locations; track location.id) {
+              @if (location.id !== form.locationId) {
+                <option [ngValue]="location.id">{{ location.name }}</option>
+              }
+            }
+          </select>
+        </label>
+      }
+      <label>
+        {{ form.action === 'adjust' ? 'Change, such as -2' : 'Quantity' }}
+        <input type="number" step="1" name="quantity" [(ngModel)]="form.quantity" />
+      </label>
+      <label>
+        {{ form.action === 'adjust' ? 'Reason' : 'Note' }}
+        <input name="note" maxlength="500" [(ngModel)]="form.note" />
+      </label>
+      <button type="submit" class="primary" [disabled]="saving">Save</button>
+      <button type="button" (click)="form = null">Cancel</button>
+    </div>
+  </form>
+}
+
+@if (data) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th><th>Location</th><th class="number">On hand</th><th class="number">Reserved</th>
+          <th class="number">Available</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows; track row.productVariantId + '-' + row.storeLocationId) {
+          <tr>
+            <td>{{ row.productName }} <small>{{ row.sku }} {{ row.size }} {{ row.colour }}</small></td>
+            <td>{{ row.storeLocationName }}</td>
+            <td class="number">{{ row.quantityOnHand }}</td>
+            <td class="number">{{ row.quantityReserved }}</td>
+            <td class="number">
+              <span class="tag" [class.warn]="row.quantityAvailable <= lowStock">{{ row.quantityAvailable }}</span>
+            </td>
+            <td>
+              <div class="actions">
+                <button type="button" (click)="start('receive', row)">Receive</button>
+                <button type="button" (click)="start('adjust', row)">Correct</button>
+                <button type="button" (click)="start('transfer', row)">Move</button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">Nothing to show here.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <h3>History</h3>
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>When</th><th>Product</th><th>Location</th><th>What</th><th class="number">Change</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        @for (move of data.history; track move.id) {
+          <tr>
+            <td>{{ move.createdAtUtc | date: 'd MMM y, HH:mm' }}</td>
+            <td>{{ move.productName }} <small>{{ move.sku }}</small></td>
+            <td>{{ move.storeLocationName }}</td>
+            <td>{{ move.movementType }}</td>
+            <td class="number">{{ move.quantityChange > 0 ? '+' : null }}{{ move.quantityChange }}</td>
+            <td>{{ move.notes || move.reference }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="empty">No stock has moved yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

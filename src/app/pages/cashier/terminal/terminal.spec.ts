@@ -2,14 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { environment } from '@env/environment';
 import { DemoUser } from '@models/demo-user.model';
-import { JewelleryItemResponse, JewelleryItemStatus } from '@models/nk-fashion.model';
+import { JewelleryItemResponse, OrderResponse } from '@models/nk-fashion.model';
 import { PosProduct, PosSeed } from '@models/pos.model';
 import { PosTerminal } from '@pages/cashier/terminal/terminal';
 import { DemoUserService } from '@services/auth/demo-user.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { POS_STORAGE_KEY, PosDataService } from '@services/pos/pos-data.service';
 import { ProductService } from '@services/product/product.service';
+import { StoreOrderService } from '@services/store-order/store-order.service';
 
 const SAREE: PosProduct = {
   id: '1',
@@ -26,6 +28,7 @@ const RING: PosProduct = { ...SAREE, id: 'JWL-7', name: 'Ring', sku: 'RING-7', j
 describe('PosTerminal', () => {
   let pos: PosTerminal;
   let jewellery: jasmine.SpyObj<JewelleryService>;
+  let storeOrders: jasmine.SpyObj<StoreOrderService>;
 
   /**
    * Opens the terminal, as after a page reload.
@@ -58,6 +61,11 @@ describe('PosTerminal', () => {
       {
         findByPin: (pin: string) => of(pin === '1111' ? ({ name: 'Manager' } as DemoUser) : null),
       } as DemoUserService,
+      null as never,
+      null as never,
+      null as never,
+      storeOrders,
+      null as never,
     );
   }
 
@@ -67,9 +75,9 @@ describe('PosTerminal', () => {
     localStorage.removeItem(POS_STORAGE_KEY);
     spyOn(window, 'alert');
     jewellery = jasmine.createSpyObj<JewelleryService>('JewelleryService', [
-      'updateJewelleryItemStatus',
       'getJewelleryItemByBarcode',
     ]);
+    storeOrders = jasmine.createSpyObj<StoreOrderService>('StoreOrderService', ['sellAtRegister']);
     pos = openTerminal();
   });
 
@@ -210,34 +218,57 @@ describe('PosTerminal', () => {
     expect(pos.totalCashInDrawer).toBe(opening);
   });
 
-  it('completes a jewellery sale after the piece is marked as sold', () => {
-    jewellery.updateJewelleryItemStatus.and.returnValue(of({} as JewelleryItemResponse));
-    pos.productsCatalog = [SAREE, RING];
-    pos.addProductToCart(RING);
-    pos.processCheckout();
-    expect(pos.checkoutComplete).toBeTrue();
-    expect(pos.productsCatalog).toEqual([SAREE]);
-  });
+  describe('with real accounts', () => {
+    const KURTA: PosProduct = {
+      ...SAREE,
+      id: 'VAR-3',
+      productVariantId: 3,
+      stockByStore: { 1: 4, 2: 9 },
+    };
 
-  it('sells nothing if a piece cannot be marked as sold', () => {
-    const chain: PosProduct = { ...RING, id: 'JWL-8', sku: 'CHAIN-8', jewelleryItemId: 8 };
-    jewellery.updateJewelleryItemStatus.and.callFake((id: number) =>
-      id === 8 ? throwError(() => new Error('offline')) : of({} as JewelleryItemResponse),
-    );
-    const sales: number = pos.salesHistory.length;
-    pos.addProductToCart(RING);
-    pos.addProductToCart(chain);
-    pos.processCheckout();
+    beforeEach(() => {
+      environment.mock_auth = false;
+      pos = openTerminal();
+      pos.productsCatalog = [{ ...KURTA, stockByStore: { 1: 4, 2: 9 } }, RING];
+      pos.selectStore(1);
+      pos.addProductToCart(pos.productsCatalog[0]);
+      pos.addProductToCart(RING);
+    });
 
-    expect(pos.checkoutComplete).toBeFalse();
-    expect(pos.salesHistory.length).toBe(sales);
-    expect(pos.cartItems.length).toBe(2);
-    expect(pos.savingSale).toBeFalse();
-    expect(pos.saleError).toContain('CHAIN-8');
-    expect(jewellery.updateJewelleryItemStatus.calls.mostRecent().args).toEqual([
-      7,
-      { status: JewelleryItemStatus.InStock },
-    ]);
+    afterEach(() => {
+      environment.mock_auth = true;
+      localStorage.removeItem('nk_pos_store');
+    });
+
+    it('sells through the orders API and lowers the stock', () => {
+      storeOrders.sellAtRegister.and.returnValue(of({ orderNumber: 'NK-1' } as OrderResponse));
+      expect(pos.productsCatalog[0].stock).toBe(4);
+      pos.processCheckout();
+      expect(storeOrders.sellAtRegister.calls.mostRecent().args).toEqual([
+        {
+          storeLocationId: 1,
+          customerId: undefined,
+          items: [
+            { productVariantId: 3, jewelleryItemId: undefined, quantity: 1 },
+            { productVariantId: undefined, jewelleryItemId: 7, quantity: 1 },
+          ],
+          notes: 'Paid by Cash.',
+        },
+        2000,
+      ]);
+      expect(pos.salesHistory[0].invoice).toBe('NK-1');
+      expect(pos.productsCatalog.map((p) => p.stock)).toEqual([3]);
+    });
+
+    it('sells nothing if the order fails', () => {
+      storeOrders.sellAtRegister.and.returnValue(throwError(() => new Error('offline')));
+      pos.processCheckout();
+      expect(pos.checkoutComplete).toBeFalse();
+      expect(pos.salesHistory.length).toBe(0);
+      expect(pos.cartItems.length).toBe(2);
+      expect(pos.savingSale).toBeFalse();
+      expect(pos.saleError).toContain('not completed');
+    });
   });
 
   it('refuses a scanned piece that is not in stock', () => {
@@ -311,7 +342,7 @@ describe('PosTerminal', () => {
     expect(pos.checkoutComplete).toBeTrue();
     expect(other.checkoutComplete).toBeFalse();
     expect(other.salesHistory.length).toBe(1);
-    expect(jewellery.updateJewelleryItemStatus).not.toHaveBeenCalled();
+    expect(storeOrders.sellAtRegister).not.toHaveBeenCalled();
     expect(openTerminal()['records'].soldDemoPieces).toEqual([7]);
   });
 });

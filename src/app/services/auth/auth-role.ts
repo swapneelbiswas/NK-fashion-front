@@ -23,6 +23,10 @@ export interface AuthMeResponse {
 export interface AuthState {
   role: UserType;
   user_name?: string;
+  /** Customer record of a customer who signed in through the API. */
+  customer_id?: number;
+  /** True for the owner account, which may change employees' roles. */
+  is_super_admin?: boolean;
   /** The ID the user logged in with, shown under their name in the sidebar. */
   login_id?: string;
   allowedPages: string[];

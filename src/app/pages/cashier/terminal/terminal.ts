@@ -2,16 +2,21 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { catchError, defaultIfEmpty, forkJoin, map, Observable, of } from 'rxjs';
+import { catchError, defaultIfEmpty, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { environment } from '@env/environment';
 import { DemoUser } from '@models/demo-user.model';
 import {
+  CustomerResponse,
+  InventoryBalanceResponse,
   JewelleryItemResponse,
   JewelleryItemStatus,
+  OrderResponse,
   PRODUCT_TYPE_LABELS,
   PagedJewelleryItemResponse,
   ProductResponse,
+  ProductType,
   ProductVariantResponse,
+  StoreLocationResponse,
 } from '@models/nk-fashion.model';
 import {
   CashFloatEntry,
@@ -23,16 +28,34 @@ import {
   RegisterItem,
   ReturnItemRecord,
 } from '@models/pos.model';
+import { AuthStateService } from '@services/auth/auth-state';
 import { DemoUserService } from '@services/auth/demo-user.service';
+import { CustomerService } from '@services/customer/customer.service';
+import { InventoryService } from '@services/inventory/inventory.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { PosDataService } from '@services/pos/pos-data.service';
 import { ProductService } from '@services/product/product.service';
+import { StoreLocationService } from '@services/store-location/store-location.service';
+import { PriceChangedError, StoreOrderService } from '@services/store-order/store-order.service';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { apiErrorMessage } from '@utils/api-error';
 import { RECEIPT_STORE } from '@utils/constants';
 import { formatMoney, GST_PERCENT, includedGst, LOYALTY_POINT_VALUE, MoneyPipe, STORE_CURRENCY, toMoney } from '@utils/money';
 
 export type CashierTab = 'terminal' | 'parked' | 'history' | 'returns' | 'catalog' | 'shift';
+
+/** What the register loads from the API. */
+interface PosApiData {
+  products: ProductResponse[];
+  balances: InventoryBalanceResponse[];
+  stores: StoreLocationResponse[];
+  jewellery: PagedJewelleryItemResponse | null;
+  customers: CustomerResponse[];
+}
+
+/** Where the register remembers its store. */
+const STORE_KEY: string = 'nk_pos_store';
 
 /**
  * Next document number of this year, such as INV-2026-0090.
@@ -63,6 +86,12 @@ function nextNumber(prefix: string, used: string[]): string {
 })
 export class PosTerminal implements OnInit {
   public activeTab: CashierTab = 'terminal';
+  /** True with real accounts: sales go through the API. */
+  public readonly isLive: boolean = !environment.mock_auth;
+  public stores: StoreLocationResponse[] = [];
+  /** The store this register sells from. */
+  public storeId: number | null = null;
+  public customers: CustomerResponse[] = [];
   public selectedCategory: string = 'All';
 
   // Catalog for register & inventory lookup
@@ -78,7 +107,7 @@ export class PosTerminal implements OnInit {
   public selectedCustomer = 'Walk-in Customer';
   public couponCode = String();
   public checkoutComplete = false;
-  /** True while jewellery pieces are being marked as sold. */
+  /** True while the sale is being saved. */
   public savingSale = false;
   public saleError: string | null = null;
   public completedInvoice = String();
@@ -127,6 +156,11 @@ export class PosTerminal implements OnInit {
     private readonly cd: ChangeDetectorRef,
     private readonly posData: PosDataService,
     private readonly demoUsers: DemoUserService,
+    private readonly inventory: InventoryService,
+    private readonly locations: StoreLocationService,
+    private readonly customerService: CustomerService,
+    private readonly storeOrders: StoreOrderService,
+    private readonly authState: AuthStateService,
   ) {
     this.records = this.posData.current();
   }
@@ -201,65 +235,164 @@ export class PosTerminal implements OnInit {
   }
 
   /**
-   * Loads active products, variants, and in-stock tracked jewellery items from the API.
-   * In local and dev builds, pos.json fills in for whatever the API doesn't return.
+   * Loads what can be sold: from pos.json with demo accounts, otherwise from the API.
    * @param seed Contents of pos.json.
    */
   private loadLivePosCatalog(seed: PosSeed): void {
+    if (!this.isLive) {
+      const pieces: PosProduct[] = seed.jewellery
+        .filter((ji: JewelleryItemResponse): boolean => !this.records.soldDemoPieces.includes(ji.id))
+        .map((ji: JewelleryItemResponse): PosProduct => ({
+          ...this.mapJewelleryItemToPosProduct(ji),
+          isDemo: true,
+        }));
+      this.showCatalog([...seed.products, ...pieces]);
+      return;
+    }
+
     forkJoin({
-      products: this.productService.getProducts({ isActive: true }).pipe(catchError(() => of([]))),
+      products: this.productService.getProducts({ isActive: true }),
+      balances: this.inventory.getBalances(),
+      stores: this.locations.getLocations(true),
       jewellery: this.jewelleryService
         .getJewelleryItems({ status: JewelleryItemStatus.InStock, page: 1, pageSize: 50 })
         .pipe(catchError(() => of(null))),
-    }).subscribe({
-      next: (res: {
-        products: ProductResponse[];
-        jewellery: PagedJewelleryItemResponse | null;
-      }): void => {
-        const liveItems: PosProduct[] = [];
+      customers: this.customerService
+        .getCustomers({ isActive: true, page: 1, pageSize: 100 })
+        .pipe(catchError(() => of([]))),
+    })
+      .pipe(
+        switchMap((data: PosApiData): Observable<{ data: PosApiData; clothing: PosProduct[] }> =>
+          this.loadVariants(data.products, data.balances).pipe(
+            map((clothing: PosProduct[]) => ({ data, clothing })),
+          ),
+        ),
+      )
+      .subscribe({
+        next: ({ data, clothing }: { data: PosApiData; clothing: PosProduct[] }): void => {
+          this.stores = data.stores;
+          this.customers = data.customers;
+          const pieces: PosProduct[] = (data.jewellery?.items ?? [])
+            .filter((ji: JewelleryItemResponse): boolean => this.isInDollars(ji))
+            .map((ji: JewelleryItemResponse): PosProduct => this.mapJewelleryItemToPosProduct(ji));
+          this.showCatalog([...clothing, ...pieces]);
+          this.selectStore(this.savedStoreId());
+          this.cd.detectChanges();
+        },
+        error: (err: unknown): void => {
+          console.error('[PosTerminal] Could not load the catalogue:', err);
+          this.catalogError = apiErrorMessage(err, 'The products could not be loaded. Check the connection and reload.');
+          this.cd.detectChanges();
+        },
+      });
+  }
 
-        if (res.jewellery && res.jewellery.items.length > 0) {
-          for (const ji of res.jewellery.items) {
-            if (this.isInDollars(ji)) liveItems.push(this.mapJewelleryItemToPosProduct(ji));
-          }
-        } else if (!res.jewellery && environment.mock_data) {
-          for (const ji of seed.jewellery) {
-            if (!this.records.soldDemoPieces.includes(ji.id)) {
-              liveItems.push({ ...this.mapJewelleryItemToPosProduct(ji), isDemo: true });
-            }
-          }
-        }
+  /**
+   * Loads the variants of all products that aren't jewellery, with their stock.
+   * Jewellery is sold by the piece.
+   *
+   * @param products Active products.
+   * @param balances Stock at all stores.
+   * @returns Observable emitting the register's products.
+   */
+  private loadVariants(
+    products: ProductResponse[],
+    balances: InventoryBalanceResponse[],
+  ): Observable<PosProduct[]> {
+    const calls: Array<Observable<PosProduct[]>> = products
+      .filter((p: ProductResponse): boolean => p.productType !== ProductType.Jewellery)
+      .map((p: ProductResponse): Observable<PosProduct[]> =>
+        this.productService.getProductVariants(p.id).pipe(
+          map((variants: ProductVariantResponse[]): PosProduct[] =>
+            variants
+              .filter((v: ProductVariantResponse): boolean => v.isActive)
+              .map((v: ProductVariantResponse): PosProduct => this.mapVariantToPosProduct(p, v, balances)),
+          ),
+        ),
+      );
+    return forkJoin(calls).pipe(
+      defaultIfEmpty([]),
+      map((lists: PosProduct[][]): PosProduct[] => lists.flat()),
+    );
+  }
 
-        if (res.products.length > 0) {
-          const variantCalls: Array<Observable<ProductVariantResponse[]>> = res.products.map(
-            (p: ProductResponse): Observable<ProductVariantResponse[]> =>
-              this.productService.getProductVariants(p.id).pipe(catchError(() => of([]))),
-          );
-          forkJoin(variantCalls).subscribe((variantLists: ProductVariantResponse[][]): void => {
-            res.products.forEach((p: ProductResponse, idx: number): void => {
-              const activeVariants: ProductVariantResponse[] = variantLists[idx].filter(
-                (v: ProductVariantResponse): boolean => v.isActive,
-              );
-              for (const v of activeVariants) {
-                liveItems.push({
-                  id: `VAR-${v.id}`,
-                  name: v.size || v.colour ? `${p.name} (${[v.size, v.colour].filter(Boolean).join(' / ')})` : p.name,
-                  sku: v.sku,
-                  category: p.categories[0]?.name || PRODUCT_TYPE_LABELS[p.productType],
-                  price: v.price,
-                  stock: 10,
-                  warehouseStock: 25,
-                  mumbaiStock: 5,
-                });
-              }
-            });
-            this.showCatalog(liveItems);
-          });
-        } else {
-          this.showCatalog(environment.mock_data ? [...seed.products, ...liveItems] : liveItems);
-        }
-      },
-    });
+  /**
+   * Maps a variant to a product of the register.
+   *
+   * @param product Its product.
+   * @param variant The variant.
+   * @param balances Stock at all stores.
+   * @returns The register's product.
+   */
+  private mapVariantToPosProduct(
+    product: ProductResponse,
+    variant: ProductVariantResponse,
+    balances: InventoryBalanceResponse[],
+  ): PosProduct {
+    const own: InventoryBalanceResponse[] = balances.filter(
+      (b: InventoryBalanceResponse): boolean => b.productVariantId === variant.id,
+    );
+    const option: string = [variant.size, variant.colour].filter(Boolean).join(' / ');
+    return {
+      id: `VAR-${variant.id}`,
+      name: option ? `${product.name} (${option})` : product.name,
+      sku: variant.sku,
+      category: product.categories[0]?.name || PRODUCT_TYPE_LABELS[product.productType],
+      price: variant.price,
+      stock: 0,
+      warehouseStock: 0,
+      mumbaiStock: 0,
+      productVariantId: variant.id,
+      barcode: variant.barcode ?? own[0]?.barcode,
+      stockByStore: Object.fromEntries(
+        own.map((b: InventoryBalanceResponse) => [b.storeLocationId, b.quantityAvailable]),
+      ),
+    };
+  }
+
+  /**
+   * Names who is at the register, for the receipt.
+   *
+   * @returns The signed-in user's name.
+   */
+  public get cashierName(): string {
+    return this.authState.get()?.user_name ?? 'POS Cashier';
+  }
+
+  /**
+   * Categories to filter by.
+   *
+   * @returns The categories of the loaded products.
+   */
+  public get categories(): string[] {
+    return [...new Set(this.productsCatalog.map((p: PosProduct): string => p.category))];
+  }
+
+  /**
+   * Chooses the store this register sells from, and remembers it.
+   *
+   * @param id Store location ID.
+   */
+  public selectStore(id: number | null): void {
+    this.storeId = id;
+    for (const product of this.productsCatalog) {
+      if (product.stockByStore) product.stock = product.stockByStore[id ?? 0] ?? 0;
+    }
+    if (id) localStorage.setItem(STORE_KEY, String(id));
+  }
+
+  /**
+   * Finds the store to start with.
+   *
+   * @returns The remembered store if it still exists, otherwise the first shop.
+   */
+  private savedStoreId(): number | null {
+    const saved: number = Number(localStorage.getItem(STORE_KEY));
+    const store: StoreLocationResponse | undefined =
+      this.stores.find((s: StoreLocationResponse): boolean => s.id === saved) ??
+      this.stores.find((s: StoreLocationResponse): boolean => s.locationType === 'Store') ??
+      this.stores[0];
+    return store?.id ?? null;
   }
 
   /**
@@ -366,7 +499,8 @@ export class PosTerminal implements OnInit {
     if (!code) return;
 
     const match: PosProduct | undefined = this.productsCatalog.find(
-      (p: PosProduct): boolean => p.sku.toUpperCase() === code || p.id.toUpperCase() === code,
+      (p: PosProduct): boolean => 
+        p.sku.toUpperCase() === code || p.barcode?.toUpperCase() === code || p.id.toUpperCase() === code,
     );
     if (match) {
       this.addProductToCart(match);
@@ -572,106 +706,137 @@ export class PosTerminal implements OnInit {
   }
 
   /**
-   * Completes the sale. Jewellery pieces are first marked as sold through
-   * PATCH /api/jewellery-items/{id}/status; if that fails, nothing is sold.
+   * Completes the sale. API products are sold through an order; if that fails,
+   * nothing is sold. Demo products are only recorded on this device.
    */
   public processCheckout(): void {
     if (this.savingSale || this.getSubtotal() <= 0 || this.paymentProblem) return;
     this.saleError = null;
 
-    const pieces: PosProduct[] = this.cartItems
-      .map((item: RegisterItem): PosProduct => item.product)
-      .filter((product: PosProduct): boolean => !!product.jewelleryItemId);
-    if (pieces.length === 0) {
+    if (this.isLive) {
+      this.sellThroughApi();
+    } else if (this.takeDemoPieces()) {
       this.completeSale();
+    }
+  }
+
+  /**
+   * Sells the cart through the orders API.
+   */
+  private sellThroughApi(): void {
+    if (!this.storeId) {
+      this.saleError = 'Choose the store this register belongs to.';
       return;
     }
-
+    const total: number = this.getSubtotal();
+    const payment: string =
+      this.paymentMethod === 'Split'
+        ? `Paid ${formatMoney(this.cashSplitPaid || 0)} in cash and the rest by card.`
+        : `Paid by ${this.paymentMethod}.`;
+    const customer: CustomerResponse | undefined = this.customers.find(
+      (c: CustomerResponse): boolean => this.customerLabel(c) === this.selectedCustomer,
+    );
     this.savingSale = true;
-    this.setPiecesStatus(pieces, JewelleryItemStatus.Sold).subscribe((failed: PosProduct[]): void => {
-      if (failed.length > 0) {
-        this.undoSoldPieces(pieces, failed);
-        return;
-      }
-      this.savingSale = false;
-      this.productsCatalog = this.productsCatalog.filter(
-        (product: PosProduct): boolean => !pieces.some((p: PosProduct): boolean => p.id === product.id),
+    this.storeOrders
+      .sellAtRegister(
+        {
+          storeLocationId: this.storeId,
+          customerId: customer?.id,
+          items: this.cartItems.map(({ product, quantity }: RegisterItem) => ({
+            productVariantId: product.productVariantId,
+            jewelleryItemId: product.jewelleryItemId,
+            quantity,
+          })),
+          notes: payment,
+        },
+        total,
+      )
+      .subscribe({
+        next: (order: OrderResponse): void => {
+          this.savingSale = false;
+          this.takeFromStock();
+          this.completeSale(order.orderNumber);
+          this.cd.detectChanges();
+        },
+        error: (err: unknown): void => {
+          console.error('[PosTerminal] Could not complete the sale:', err);
+          this.savingSale = false;
+          const reason: string =
+            err instanceof PriceChangedError
+              ? 'A price has changed. Reload the page and scan the items again.'
+              : apiErrorMessage(err, 'Check the connection and try again.');
+          this.saleError = `Sale not completed. ${reason}`;
+          this.cd.detectChanges();
+        },
+      });
+  }
+
+  /**
+   * Takes the sold items out of the stock shown here.
+   */
+  private takeFromStock(): void {
+    for (const { product, quantity } of this.cartItems) {
+      const shown: PosProduct | undefined = this.productsCatalog.find(
+        (p: PosProduct): boolean => p.id === product.id,
       );
-      this.completeSale();
-      this.cd.detectChanges();
-    });
-  }
-
-  /**
-   * Puts the pieces that were marked as sold back in stock after a failed sale.
-   * @param pieces All pieces in the sale.
-   * @param failed Pieces that could not be marked as sold.
-   */
-  private undoSoldPieces(pieces: PosProduct[], failed: PosProduct[]): void {
-    const sold: PosProduct[] = pieces.filter((p: PosProduct): boolean => !failed.includes(p));
-    this.setPiecesStatus(sold, JewelleryItemStatus.InStock).subscribe((stuck: PosProduct[]): void => {
-      const names: (list: PosProduct[]) => string = (list: PosProduct[]): string =>
-        list.map((p: PosProduct): string => `${p.name} [${p.sku}]`).join(', ');
-      this.saleError = `Sale not completed: could not mark ${names(failed)} as sold. Try again, or check the item's status.`;
-      if (stuck.length > 0) {
-        this.saleError += ` ${names(stuck)} is still marked as sold and must be put back in stock.`;
+      if (shown?.stockByStore && this.storeId) {
+        shown.stock -= quantity;
+        shown.stockByStore[this.storeId] = shown.stock;
       }
-      this.savingSale = false;
-      this.cd.detectChanges();
-    });
+    }
+    this.removePieces();
   }
 
   /**
-   * Changes the status of several jewellery pieces.
-   * @param pieces The pieces.
-   * @param status New status.
-   * @returns Observable emitting the pieces that could not be changed.
+   * Takes sold jewellery pieces off the product list.
    */
-  private setPiecesStatus(
-    pieces: PosProduct[],
-    status: JewelleryItemStatus,
-  ): Observable<PosProduct[]> {
-    return forkJoin(
-      pieces.map(
-        (piece: PosProduct): Observable<PosProduct | null> =>
-          piece.isDemo ? this.setDemoPieceStatus(piece, status) : this.jewelleryService.updateJewelleryItemStatus(piece.jewelleryItemId!, { status }).pipe(
-            map((): null => null),
-            catchError((): Observable<PosProduct> => of(piece)),
-          ),
-      ),
-    ).pipe(
-      defaultIfEmpty([]),
-      map((results: Array<PosProduct | null>): PosProduct[] =>
-        results.filter((piece: PosProduct | null): piece is PosProduct => piece !== null),
-      ),
+  private removePieces(): void {
+    this.productsCatalog = this.productsCatalog.filter(
+      (p: PosProduct): boolean =>
+        !p.jewelleryItemId || !this.cartItems.some((item: RegisterItem): boolean => item.product.id === p.id),
     );
   }
 
   /**
-   * Changes the status of a piece from pos.json.
-   * @param piece The piece.
-   * @param status New status.
-   * @returns Observable emitting the piece if it was already sold, otherwise `null`.
+   * Marks the demo jewellery in the cart as sold.
+   *
+   * @returns `false` if another window has already sold one of the pieces.
    */
-  private setDemoPieceStatus(
-    piece: PosProduct,
-    status: JewelleryItemStatus,
-  ): Observable<PosProduct | null> {
-    const id: number = piece.jewelleryItemId!;
-    let alreadySold: boolean = false;
+  private takeDemoPieces(): boolean {
+    const pieces: PosProduct[] = this.cartItems
+      .map((item: RegisterItem): PosProduct => item.product)
+      .filter((product: PosProduct): boolean => !!product.jewelleryItemId);
+    let sold: PosProduct[] = [];
     this.records = this.posData.change((records: PosRecords): void => {
-      const others: number[] = records.soldDemoPieces.filter((sold: number): boolean => sold !== id);
-      const isSold: boolean = others.length < records.soldDemoPieces.length;
-      alreadySold = isSold && status === JewelleryItemStatus.Sold;
-      records.soldDemoPieces = status === JewelleryItemStatus.Sold ? [...others, id] : others;
+      sold = pieces.filter((p: PosProduct): boolean => records.soldDemoPieces.includes(p.jewelleryItemId!));
+      if (sold.length === 0) {
+        records.soldDemoPieces.push(...pieces.map((p: PosProduct): number => p.jewelleryItemId!));
+      }
     });
-    return of(alreadySold ? piece : null);
+    if (sold.length > 0) {
+      const names: string = sold.map((p: PosProduct): string => `${p.name} [${p.sku}]`).join(', ');
+      this.saleError = `Sale not completed: ${names} was already sold.`;
+      return false;
+    }
+    this.removePieces();
+    return true;
+  }
+
+  /**
+   * Names a customer in the list.
+   *
+   * @param customer The customer.
+   * @returns Name and phone number.
+   */
+  public customerLabel(customer: CustomerResponse): string {
+    return [customer.fullName, customer.phone].filter(Boolean).join(' · ');
   }
 
   /**
    * Records the sale and shows its receipt.
+   * @param orderNumber Number of the API's order. Leave it out for a demo sale.
    */
-  private completeSale(): void {
+  private completeSale(orderNumber?: string): void {
     const total: number = this.getSubtotal();
     const saleRecord: CompletedSaleItem = {
       id: String(),
@@ -687,10 +852,12 @@ export class PosTerminal implements OnInit {
 
     this.records = this.posData.change((records: PosRecords): void => {
       saleRecord.id = (records.sales.length + 1).toString();
-      saleRecord.invoice = nextNumber(
-        'INV',
-        records.sales.map((s: CompletedSaleItem): string => s.invoice),
-      );
+      saleRecord.invoice =
+        orderNumber ??
+        nextNumber(
+          'INV',
+          records.sales.map((s: CompletedSaleItem): string => s.invoice),
+        );
       records.sales.unshift(saleRecord);
     });
     this.completedInvoice = saleRecord.invoice;

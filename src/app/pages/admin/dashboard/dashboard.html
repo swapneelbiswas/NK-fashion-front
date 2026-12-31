@@ -24,6 +24,20 @@
 
     <!-- Tab Selectors Bar -->
     <nav class="portal-tabs">
+      @if (isLive) {
+      <button class="tab-btn" [class.active]="activeTab === 'overview'" (click)="switchTab('overview')">
+        <i class="material-icons">insights</i>
+        <span>Overview</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'orders'" (click)="switchTab('orders')">
+        <i class="material-icons">receipt_long</i>
+        <span>Orders</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'stock'" (click)="switchTab('stock')">
+        <i class="material-icons">warehouse</i>
+        <span>Stock</span>
+      </button>
+      }
       <button class="tab-btn" [class.active]="activeTab === 'products'" (click)="switchTab('products')">
         <i class="material-icons">inventory_2</i>
         <span>Catalog &amp; Variants</span>
@@ -40,22 +54,47 @@
         <i class="material-icons">storefront</i>
         <span>Stores &amp; Warehouses</span>
       </button>
+      @if (!isLive) {
       <button class="tab-btn" [class.active]="activeTab === 'pos'" (click)="switchTab('pos')">
         <i class="material-icons">local_shipping</i>
         <span>Purchase Orders</span>
       </button>
+      }
       <button class="tab-btn" [class.active]="activeTab === 'staff'" (click)="switchTab('staff')">
         <i class="material-icons">badge</i>
         <span>Staff &amp; RBAC</span>
       </button>
+      @if (!isLive) {
       <button class="tab-btn" [class.active]="activeTab === 'audit'" (click)="switchTab('audit')">
         <i class="material-icons">history_edu</i>
         <span>Audit Logs</span>
       </button>
+      }
+      @if (isLive) {
+      <button class="tab-btn" [class.active]="activeTab === 'customers'" (click)="switchTab('customers')">
+        <i class="material-icons">group</i>
+        <span>Customers</span>
+      </button>
+      <button class="tab-btn" [class.active]="activeTab === 'custom-dress'" (click)="switchTab('custom-dress')">
+        <i class="material-icons">design_services</i>
+        <span>Custom Dresses</span>
+      </button>
+      }
     </nav>
 
     <!-- Tab Contents -->
     <div class="portal-body">
+      @if (isLive) {
+        @switch (activeTab) {
+          @case ('overview') { <app-overview-panel /> }
+          @case ('orders') { <app-orders-panel /> }
+          @case ('stock') { <app-inventory-panel /> }
+          @case ('locations') { <app-locations-panel /> }
+          @case ('staff') { <app-staff-panel /> }
+          @case ('customers') { <app-customers-panel /> }
+          @case ('custom-dress') { <app-custom-dress-panel /> }
+        }
+      }
 
       <!-- 1. Catalog & Variants Tab (/api/products & /api/products/{id}/variants) -->
       <div class="tab-content" *ngIf="activeTab === 'products'">
@@ -149,6 +188,9 @@
 
         <!-- Variants Sub-Panel -->
         <div class="content-sub-section" *ngIf="selectedProductForVariants">
+          @if (isLive) {
+            <app-product-images [productId]="selectedProductForVariants.id" />
+          }
           <div class="content-header">
             <div>
               <h3>Variants for: {{ selectedProductForVariants.name }}</h3>
@@ -190,6 +232,9 @@
                 </td>
                 <td>
                   <div class="row-actions">
+                    @if (isLive) {
+                      <app-barcode-label [variant]="v" />
+                    }
                     <button type="button" class="btn-secondary-sm" (click)="openEditVariantModal(v)">
                       Edit
                     </button>
@@ -568,13 +613,16 @@
                 <td>
                   <select
                     class="inline-status-select"
-                    [ngModel]="getStatusEnumFromName(ji.status)"
+                    [ngModel]="ji.status"
                     (ngModelChange)="updateJewelleryItemStatus(ji, $event)"
                   >
                     <option *ngFor="let st of jewelleryStatusOptions" [ngValue]="st.value">
                       {{ st.label }}
                     </option>
                   </select>
+                  @if (isLive && ji.status === 'InStock') {
+                    <app-receive-piece [pieceId]="ji.id" [stores]="stores" />
+                  }
                 </td>
               </tr>
               <tr *ngIf="jewelleryItems.length === 0">
@@ -606,7 +654,7 @@
       </div>
 
       <!-- 4. Locations Tab -->
-      <div class="tab-content" *ngIf="activeTab === 'locations'">
+      <div class="tab-content" *ngIf="activeTab === 'locations' && !isLive">
         <div class="content-header">
           <div>
             <h2>Store Locations &amp; Central Warehouses</h2>
@@ -711,7 +759,7 @@
       </div>
 
       <!-- 6. Staff Tab -->
-      <div class="tab-content" *ngIf="activeTab === 'staff'">
+      <div class="tab-content" *ngIf="activeTab === 'staff' && !isLive">
         <div class="content-header">
           <div>
             <h2>Staff Accounts &amp; RBAC Permissions</h2>

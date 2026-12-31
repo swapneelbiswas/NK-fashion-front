@@ -8,10 +8,7 @@ Authentication uses a short-lived JWT access token and a refresh token, both iss
 
 ## Login flow
 
-The login page lives at `/login/:userType`, where `:userType` is one of `admin | leader | staff | hospital-staff` (internally mapped in the codebase as `admin | manager | pos | customer` in the retail context). This parameter serves as a UI layout and configuration hint.
-
-* **Admin / Manager / Customer**: Form requires `email` + `password`.
-* **POS Cashier**: Form requires a user ID and password, like the other roles.
+Each section root (`/admin`, `/manager`, `/cashier`, `/customer`) shows the login page. Every role signs in with an email address (or phone number) and a password.
 
 On submit, `AuthService.loginApi()` posts to `/api/Auth/login` and stores the returned tokens. The user's role comes from the access token, not from the login page they used. On success, the app routes to:
 
@@ -19,26 +16,29 @@ On submit, `AuthService.loginApi()` posts to `/api/Auth/login` and stores the re
 | --- | --- |
 | System Admin | `/admin/summary` |
 | Store Manager | `/manager/summary` |
-| POS Cashier | `/pos/terminal` |
-| Registered Customer | `/account/orders` |
+| POS Cashier | `/cashier/terminal` |
+| Registered Customer | `/customer/portal` |
 
 ---
 
 ## API contract
 
-The frontend expects the following. Only the `/api/Auth/refresh` path has been confirmed with the backend; the rest are assumptions to check. Property names are camelCase.
+Checked against the running API. Property names are camelCase; the full contract is in [openapi.json](../../api/openapi.json).
 
 | Endpoint | Request body | 200 response |
 | --- | --- | --- |
-| `POST /api/Auth/login` | `{ email, password }` | `{ accessToken, refreshToken }` |
+| `POST /api/Auth/login` | `{ identifier, password }` | `{ accessToken, refreshToken }` |
 | `POST /api/Auth/refresh` | `{ refreshToken }` | `{ accessToken, refreshToken }` |
+| `POST /api/Auth/logout` | `{ refreshToken }` | Ends the session on the server |
 
-* The access token is a JWT with an `exp` claim and a role claim (`role` or the ASP.NET role URI). The role is `Admin`, `Manager`, `Cashier` or `Customer` (any case), or its number from `0` to `3`.
+New customers sign up at `/register` with a code sent by email. Staff open the link in their invitation, `/accept-invitation`. Both emails need Mailgun to be set up on the backend.
+
+* The access token is a JWT with an `exp` claim and a role claim (`role` or the ASP.NET role URI). The API's roles are `SuperAdmin` and `Admin` (both open `/admin`), `Staff` (`/cashier`) and `Customer`. It has no store manager role, so `/manager` is only reachable with demo accounts.
 * Optional name and email claims are shown in the sidebar.
 * An invalid login or refresh returns an error status such as 401. A `{ message }` body on login is shown to the user.
 * Return 403, not 401, when a signed-in user lacks permission. A 401 on a fresh token ends the session.
 
-Set `mock_auth: false` in `src/environments/environment.ts` (and `environment.dev.ts`) to use these endpoints. While it is `true`, login checks the [demo accounts](../../development/demo-accounts.md) in `public/assets/data/users.json`. That file is public, so never put real passwords in it.
+Run `npm run start:api` to use these endpoints; it builds with `environment.api.ts`, where `mock_auth` is `false`. With plain `npm start`, login checks the [demo accounts](../../development/demo-accounts.md) in `public/assets/data/users.json`. That file is public, so never put real passwords in it.
 
 ### Expired tokens
 
@@ -58,7 +58,7 @@ An app initializer calls `AuthService.me()`, which uses the stored refresh token
 
 ## Guards
 
-* **`RoleGuard`**: Applied to `/admin`, `/manager`, `/pos`, and `/account`. Redirects unauthenticated sessions or redirects mismatched roles to their correct homes.
+* **`RoleGuard`**: Applied to `/admin`, `/manager`, `/cashier`, and `/customer`. Redirects unauthenticated sessions or redirects mismatched roles to their correct homes.
 * **`GuestGuard`**: Applied to public guest pages and login pages to redirect already logged-in users.
 * **`PageGuard`**: Applied to every portal route to verify permissions against `allowedPages` arrays. If missing, redirects to sibling paths.
 

@@ -2,14 +2,19 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Data, RouterModule } from '@angular/router';
+import { environment } from '@env/environment';
 import { ShopOrder } from '@models/order.model';
+import { ShopProduct } from '@models/shop.model';
 import { AuthStateService } from '@services/auth/auth-state';
+import { CartService } from '@services/cart/cart.service';
 import { OrderService } from '@services/order/order.service';
+import { CustomDressRequests } from '@shared-components/custom-dress-requests/custom-dress-requests';
+import { CustomerAccount } from '@shared-components/customer-account/customer-account';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
 import { LOYALTY_POINT_VALUE, MoneyPipe } from '@utils/money';
 
-export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty';
+export type CustomerTab = 'orders' | 'addresses' | 'wishlist' | 'loyalty' | 'custom-dress';
 
 export interface AddressItem {
   id: string;
@@ -55,12 +60,14 @@ const PAGE_TABS: Record<string, CustomerTab> = {
 @Component({
   selector: 'app-customer-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
+  imports: [CommonModule, CustomDressRequests, CustomerAccount, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './portal.html',
   styleUrls: ['./portal.scss'],
 })
 export class CustomerPortal implements OnInit {
   public activeTab: CustomerTab = 'orders';
+  /** True with real accounts. The wishlist and loyalty points are examples only. */
+  public readonly isLive: boolean = !environment.mock_auth;
   public customerName = 'Siddharth Roy';
   public loyaltyId = 'NK-CUST-102';
   public loyaltyTier: 'Silver' | 'Gold' | 'Platinum' = 'Gold';
@@ -100,6 +107,7 @@ export class CustomerPortal implements OnInit {
     private readonly cd: ChangeDetectorRef,
     private readonly authState: AuthStateService,
     private readonly orderService: OrderService,
+    private readonly cart: CartService,
   ) {}
 
   /**
@@ -107,12 +115,13 @@ export class CustomerPortal implements OnInit {
    */
   public ngOnInit(): void {
     this.route.data.subscribe((data: Data): void => {
-      this.switchTab(PAGE_TABS[data['page']] ?? 'orders');
+      const tab: CustomerTab = PAGE_TABS[data['page']] ?? 'orders';
+      this.switchTab(this.isLive && tab === 'wishlist' ? 'custom-dress' : tab);
       this.cd.markForCheck();
     });
 
     const loginId: string | undefined = this.authState.get()?.login_id;
-    if (loginId) {
+    if (loginId && !this.isLive) {
       this.orderService.getOrders(loginId).subscribe((orders: ShopOrder[]): void => {
         this.orders = orders;
         this.cd.detectChanges();
@@ -176,6 +185,18 @@ export class CustomerPortal implements OnInit {
    * @param item Target wishlist item.
    */
   public moveToCart(item: WishlistItem): void {
+    const product: ShopProduct = {
+      ...item,
+      id: `demo-${item.id}`,
+      brand: 'NK Fashions',
+      primaryImage: item.image,
+      secondaryImage: item.image,
+      images: [item.image],
+      description: item.name,
+    };
+    this.cart.add(product);
+    // The bag opens in the shop, not here.
+    this.cart.isOpen = false;
     this.showToast(`"${item.name}" added to shopping bag!`);
   }
 

@@ -1,0 +1,4 @@
+<button type="button" [disabled]="saving" (click)="download()">Label</button>
+@if (error) {
+  <small role="alert">{{ error }}</small>
+}

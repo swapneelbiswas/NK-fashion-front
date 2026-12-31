@@ -1,0 +1,50 @@
+<div class="bar">
+  <h2>Stores and warehouses</h2>
+  <button type="button" class="primary" (click)="edit()">Add location</button>
+</div>
+<app-panel-status [panel]="this" />
+
+@if (form) {
+  <form class="form" (ngSubmit)="submit()">
+    <h3>{{ editingId ? 'Edit location' : 'New location' }}</h3>
+    <div class="bar">
+      <label>Name <input name="name" maxlength="150" [(ngModel)]="form.name" /></label>
+      <label>Code <input name="code" maxlength="30" [(ngModel)]="form.code" /></label>
+      <label>
+        Type
+        <select name="type" [(ngModel)]="form.locationType">
+          <option>Store</option>
+          <option>Warehouse</option>
+        </select>
+      </label>
+      @if (editingId) {
+        <label>Active <input type="checkbox" name="active" [(ngModel)]="form.isActive" /></label>
+      }
+      <button type="submit" class="primary" [disabled]="saving">Save</button>
+      <button type="button" (click)="form = null">Cancel</button>
+    </div>
+  </form>
+}
+
+@if (locations) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Code</th><th>Type</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (location of locations; track location.id) {
+          <tr>
+            <td>{{ location.name }}</td>
+            <td>{{ location.code }}</td>
+            <td>{{ location.locationType }}</td>
+            <td><span class="tag">{{ location.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td><button type="button" (click)="edit(location)">Edit</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">Add a store first. Stock and orders need one.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

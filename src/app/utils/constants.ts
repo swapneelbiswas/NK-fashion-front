@@ -5,6 +5,9 @@ export const AppRoutes = {
 
   LANDING: 'landing',
   LOGIN: 'login/:userType',
+  PRODUCT: 'product', // followed by the product's ID
+  REGISTER: 'register',
+  ACCEPT_INVITATION: 'accept-invitation', // opened from the invitation email
 
   // 1. System Administrator
   ADMIN: 'admin',

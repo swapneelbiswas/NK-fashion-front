@@ -1,0 +1,126 @@
+<h2>Orders</h2>
+<form class="bar" (ngSubmit)="search()">
+  <label>
+    Search
+    <input name="search" [(ngModel)]="query.search" placeholder="Order number or customer" />
+  </label>
+  <label>
+    Status
+    <select name="status" [(ngModel)]="query.status">
+      <option [ngValue]="undefined">All</option>
+      @for (status of statuses; track status) {
+        <option [ngValue]="status">{{ status }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Sold through
+    <select name="channel" [(ngModel)]="query.channel">
+      <option [ngValue]="undefined">All</option>
+      @for (channel of channels; track channel) {
+        <option [ngValue]="channel">{{ channel }}</option>
+      }
+    </select>
+  </label>
+  <button type="submit" class="primary">Search</button>
+</form>
+<app-panel-status [panel]="this" />
+
+@if (order) {
+  <section class="form">
+    <div class="bar">
+      <h3>{{ order.orderNumber }}</h3>
+      <span class="tag">{{ order.status }}</span>
+      <button type="button" (click)="order = null">Close</button>
+    </div>
+    <p>
+      {{ order.customerName }}
+      @if (order.customerPhone) { · {{ order.customerPhone }} }
+      @if (order.customerEmail) { · {{ order.customerEmail }} }
+    </p>
+    <div class="table">
+      <table>
+        <tbody>
+          @for (item of order.items; track item.id) {
+            <tr>
+              <td>{{ item.productName }} <small>{{ item.sku || item.barcode }}</small></td>
+              <td class="number">{{ item.quantity }} × {{ item.unitPrice | money: order.currencyCode }}</td>
+              <td class="number">{{ item.lineTotal | money: order.currencyCode }}</td>
+            </tr>
+          }
+          <tr>
+            <td colspan="2"><strong>Total</strong></td>
+            <td class="number"><strong>{{ order.grandTotal | money: order.currencyCode }}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    @if (order.cancellationReason) {
+      <p>Cancelled: {{ order.cancellationReason }}</p>
+    }
+
+    @if (steps.length > 0) {
+      <h3>Next step</h3>
+      <div class="bar">
+        @if (steps.includes('confirm')) {
+          <button type="button" class="primary" [disabled]="saving" (click)="take('confirm')">Confirm and reserve stock</button>
+        }
+        @if (steps.includes('process')) {
+          <button type="button" class="primary" [disabled]="saving" (click)="take('process')">Start processing</button>
+        }
+        @if (steps.includes('complete')) {
+          <button type="button" [disabled]="saving" (click)="take('complete')">Complete</button>
+        }
+        <label>
+          Reason for cancelling
+          <input name="reason" maxlength="500" [(ngModel)]="cancelReason" />
+        </label>
+        <button type="button" class="danger" [disabled]="saving" (click)="take('cancel')">Cancel order</button>
+      </div>
+
+      <h3>Delivery</h3>
+      <form class="bar" (ngSubmit)="saveDelivery()">
+        <label>
+          Needs delivery
+          <input type="checkbox" name="requires" [(ngModel)]="delivery.requiresDelivery" />
+        </label>
+        <label>Carrier <input name="provider" [(ngModel)]="delivery.trackingProvider" /></label>
+        <label>Tracking number <input name="number" [(ngModel)]="delivery.trackingNumber" /></label>
+        <label>Tracking link <input name="url" type="url" [(ngModel)]="delivery.trackingUrl" /></label>
+        <button type="submit" [disabled]="saving">Save delivery</button>
+      </form>
+    }
+  </section>
+}
+
+@if (orders) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Order</th><th>Customer</th><th>Through</th><th>Status</th><th>Placed</th><th class="number">Total</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (row of orders.items; track row.id) {
+          <tr>
+            <td>{{ row.orderNumber }}</td>
+            <td>{{ row.customerName }} <small>{{ row.customerPhone || row.customerEmail }}</small></td>
+            <td>{{ row.channel }}</td>
+            <td><span class="tag">{{ row.status }}</span></td>
+            <td>{{ row.createdAtUtc | date: 'd MMM y, HH:mm' }}</td>
+            <td class="number">{{ row.grandTotal | money: row.currencyCode }}</td>
+            <td><button type="button" (click)="open(row.id)">Open</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty">No orders match.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (orders.totalPages > 1) {
+    <div class="bar">
+      <button type="button" [disabled]="orders.page <= 1" (click)="search(orders.page - 1)">Previous</button>
+      <span>Page {{ orders.page }} of {{ orders.totalPages }}</span>
+      <button type="button" [disabled]="orders.page >= orders.totalPages" (click)="search(orders.page + 1)">Next</button>
+    </div>
+  }
+}

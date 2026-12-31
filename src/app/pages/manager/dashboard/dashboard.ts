@@ -2,15 +2,8 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Data, RouterModule } from '@angular/router';
-import { catchError, forkJoin, Observable, of } from 'rxjs';
-import {
-  PRODUCT_TYPE_LABELS,
-  PagedJewelleryItemResponse,
-  ProductResponse,
-  ProductVariantResponse,
-} from '@models/nk-fashion.model';
-import { JewelleryService } from '@services/jewellery/jewellery.service';
-import { ProductService } from '@services/product/product.service';
+import { environment } from '@env/environment';
+import { InventoryPanel } from '@shared-components/inventory-panel/inventory-panel';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
 import { MoneyPipe } from '@utils/money';
@@ -72,12 +65,14 @@ const PAGE_TABS: Record<string, ManagerTab> = {
 @Component({
   selector: 'app-manager-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
+  imports: [CommonModule, FormsModule, InventoryPanel, RouterModule, MoneyPipe, PortalHeader, Sidebar],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
 })
 export class ManagerDashboard implements OnInit {
   public activeTab: ManagerTab = 'stock';
+  /** True with real accounts. Otherwise the page shows examples. */
+  public readonly isLive: boolean = !environment.mock_auth;
   public storeName = 'NK Fashions Kolkata Flagship (NK-KOL-01)';
   public stockFilter: 'ALL' | 'LOW' | 'NORMAL' = 'ALL';
 
@@ -130,78 +125,16 @@ export class ManagerDashboard implements OnInit {
 
   constructor(
     private readonly route: ActivatedRoute,
-    private readonly productService: ProductService,
-    private readonly jewelleryService: JewelleryService,
     private readonly cd: ChangeDetectorRef,
   ) {}
 
   /**
-   * Loads live API products, variants, and tracked jewellery inventory on initialization.
+   * Opens the tab that belongs to the current route.
    */
   public ngOnInit(): void {
     this.route.data.subscribe((data: Data): void => {
       this.switchTab(PAGE_TABS[data['page']] ?? 'stock');
       this.cd.markForCheck();
-    });
-    forkJoin({
-      products: this.productService.getProducts({ isActive: true }).pipe(catchError(() => of([]))),
-      jewellery: this.jewelleryService
-        .getJewelleryItems({ page: 1, pageSize: 50 })
-        .pipe(catchError(() => of(null))),
-    }).subscribe({
-      next: (res: {
-        products: ProductResponse[];
-        jewellery: PagedJewelleryItemResponse | null;
-      }): void => {
-        const mapped: LocalStockItem[] = [];
-
-        if (res.jewellery && res.jewellery.items.length > 0) {
-          for (const ji of res.jewellery.items) {
-            const isAvailable: boolean = ji.status === 'InStock';
-            const isReserved: boolean = ji.status === 'Reserved';
-            mapped.push({
-              id: `JWL-${ji.id}`,
-              name: `${ji.productName} (${ji.metalType} ${ji.metalPurity})`,
-              sku: ji.barcode,
-              category: 'Jewellery',
-              physicalStock: isAvailable || isReserved ? 1 : 0,
-              reservedStock: isReserved ? 1 : 0,
-              availableStock: isAvailable ? 1 : 0,
-              reorderPoint: 1,
-            });
-          }
-        }
-
-        if (res.products.length > 0) {
-          const variantCalls: Array<Observable<ProductVariantResponse[]>> = res.products.map(
-            (p: ProductResponse): Observable<ProductVariantResponse[]> =>
-              this.productService.getProductVariants(p.id).pipe(catchError(() => of([]))),
-          );
-          forkJoin(variantCalls).subscribe((variantLists: ProductVariantResponse[][]): void => {
-            res.products.forEach((p: ProductResponse, idx: number): void => {
-              for (const v of variantLists[idx]) {
-                mapped.push({
-                  id: `VAR-${v.id}`,
-                  name: v.size || v.colour ? `${p.name} (${[v.size, v.colour].filter(Boolean).join(' / ')})` : p.name,
-                  sku: v.sku,
-                  category: p.categories[0]?.name || PRODUCT_TYPE_LABELS[p.productType],
-                  physicalStock: v.isActive ? 15 : 0,
-                  reservedStock: 2,
-                  availableStock: v.isActive ? 13 : 0,
-                  reorderPoint: 5,
-                });
-              }
-            });
-            if (mapped.length > 0) {
-              this.stockItems = mapped;
-              this.cd.detectChanges();
-            }
-          });
-        } else if (mapped.length > 0) {
-          this.stockItems = mapped;
-          this.cd.detectChanges();
-        }
-      },
     });
   }
 

@@ -1,9 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Data, RouterModule } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
+import { environment } from '@env/environment';
 import {
   BrandResponse,
   CategoryResponse,
@@ -16,7 +16,6 @@ import {
   CreateMetalTypeRequest,
   CreateProductRequest,
   CreateProductVariantRequest,
-  ErrorMessage,
   GetJewelleryItemsQuery,
   GetProductsQuery,
   JEWELLERY_ITEM_STATUS_LABELS,
@@ -34,6 +33,7 @@ import {
   ProductResponse,
   ProductType,
   ProductVariantResponse,
+  StoreLocationResponse,
   UpdateBrandRequest,
   UpdateCategoryRequest,
   UpdateProductRequest,
@@ -44,8 +44,20 @@ import { CategoryService } from '@services/category/category.service';
 import { JewelleryService } from '@services/jewellery/jewellery.service';
 import { MetalService } from '@services/metal/metal.service';
 import { ProductService } from '@services/product/product.service';
+import { StoreLocationService } from '@services/store-location/store-location.service';
+import { BarcodeLabel } from '@shared-components/barcode-label/barcode-label';
+import { CustomDressPanel } from '@shared-components/custom-dress-panel/custom-dress-panel';
+import { CustomersPanel } from '@shared-components/customers-panel/customers-panel';
+import { InventoryPanel } from '@shared-components/inventory-panel/inventory-panel';
+import { LocationsPanel } from '@shared-components/locations-panel/locations-panel';
+import { OrdersPanel } from '@shared-components/orders-panel/orders-panel';
+import { OverviewPanel } from '@shared-components/overview-panel/overview-panel';
 import { PortalHeader } from '@shared-components/portal-header/portal-header';
+import { ProductImages } from '@shared-components/product-images/product-images';
+import { ReceivePiece } from '@shared-components/receive-piece/receive-piece';
 import { Sidebar } from '@shared-components/sidebar/sidebar';
+import { StaffPanel } from '@shared-components/staff-panel/staff-panel';
+import { apiErrorMessage } from '@utils/api-error';
 import { MoneyPipe } from '@utils/money';
 
 export interface LocationItem {
@@ -111,7 +123,19 @@ export type AdminTab =
   | 'jewellery'
   | 'pos'
   | 'staff'
-  | 'audit';
+  | 'audit'
+  | 'overview'
+  | 'orders'
+  | 'stock'
+  | 'customers'
+  | 'custom-dress';
+
+/** Tabs that need a real login. Demo accounts can't read this data. */
+const LIVE_TABS: Record<string, AdminTab> = {
+  'summary-list': 'overview',
+  'user-hospital-staff': 'customers',
+  'bill-closing': 'orders',
+};
 
 /** Tab each page key opens; any other page opens the first tab. */
 const PAGE_TABS: Record<string, AdminTab> = {
@@ -119,6 +143,7 @@ const PAGE_TABS: Record<string, AdminTab> = {
   'hospital-list': 'locations',
   'leader-list': 'staff',
   'user-list': 'staff',
+  'user-nk-staff': 'staff',
   'option-list': 'brands-categories',
   'bill-closing': 'audit',
 };
@@ -132,12 +157,31 @@ const PAGE_TABS: Record<string, AdminTab> = {
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MoneyPipe, PortalHeader, Sidebar],
+  imports: [
+    BarcodeLabel,
+    CommonModule,
+    CustomDressPanel,
+    CustomersPanel,
+    FormsModule,
+    InventoryPanel,
+    LocationsPanel,
+    MoneyPipe,
+    OrdersPanel,
+    OverviewPanel,
+    PortalHeader,
+    ProductImages,
+    ReceivePiece,
+    RouterModule,
+    Sidebar,
+    StaffPanel,
+  ],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.scss'],
 })
 export class AdminDashboard implements OnInit {
   public activeTab: AdminTab = 'products';
+  /** True with real accounts. Otherwise some tabs show examples. */
+  public readonly isLive: boolean = !environment.mock_auth;
 
   // Global feedback & loading
   public apiLoading: boolean = false;
@@ -163,6 +207,9 @@ export class AdminDashboard implements OnInit {
     { value: JewelleryItemStatus.Damaged, label: 'Damaged' },
     { value: JewelleryItemStatus.Transferred, label: 'Transferred' },
   ];
+
+  /** Stores that can receive jewellery. */
+  public stores: StoreLocationResponse[] = [];
 
   // Live API Data: Brands & Categories
   public brands: BrandResponse[] = [];
@@ -365,6 +412,7 @@ export class AdminDashboard implements OnInit {
     private readonly productService: ProductService,
     private readonly metalService: MetalService,
     private readonly jewelleryService: JewelleryService,
+    private readonly locationService: StoreLocationService,
     private readonly cd: ChangeDetectorRef,
   ) {}
 
@@ -373,10 +421,20 @@ export class AdminDashboard implements OnInit {
    */
   public ngOnInit(): void {
     this.route.data.subscribe((data: Data): void => {
-      this.switchTab(PAGE_TABS[data['page']] ?? 'products');
+      const page: string = data['page'];
+      this.switchTab((this.isLive ? LIVE_TABS[page] : undefined) ?? PAGE_TABS[page] ?? 'products');
       this.cd.markForCheck();
     });
     this.loadAllApiData();
+    if (this.isLive) {
+      this.locationService
+        .getLocations(true)
+        .pipe(catchError(() => of([])))
+        .subscribe((stores: StoreLocationResponse[]): void => {
+          this.stores = stores;
+          this.cd.detectChanges();
+        });
+    }
   }
 
   /**
@@ -439,7 +497,7 @@ export class AdminDashboard implements OnInit {
         this.cd.detectChanges();
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to load catalog data from API.');
+        this.apiError = apiErrorMessage(err, 'Failed to load catalog data from API.');
         this.apiLoading = false;
         this.cd.detectChanges();
       },
@@ -490,7 +548,7 @@ export class AdminDashboard implements OnInit {
         this.cd.detectChanges();
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to search products.');
+        this.apiError = apiErrorMessage(err, 'Failed to search products.');
         this.apiLoading = false;
         this.cd.detectChanges();
       },
@@ -575,7 +633,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Product "${created.name}" created.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to create product.');
+          this.apiError = apiErrorMessage(err, 'Failed to create product.');
           this.cd.detectChanges();
         },
       });
@@ -598,7 +656,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Product "${updated.name}" updated.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to update product.');
+          this.apiError = apiErrorMessage(err, 'Failed to update product.');
           this.cd.detectChanges();
         },
       });
@@ -622,7 +680,7 @@ export class AdminDashboard implements OnInit {
         this.cd.detectChanges();
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to load product variants.');
+        this.apiError = apiErrorMessage(err, 'Failed to load product variants.');
         this.cd.detectChanges();
       },
     });
@@ -685,7 +743,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Variant "${created.sku}" created.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to create variant.');
+          this.apiError = apiErrorMessage(err, 'Failed to create variant.');
           this.cd.detectChanges();
         },
       });
@@ -710,7 +768,7 @@ export class AdminDashboard implements OnInit {
             this.notifySuccess(`Variant "${updated.sku}" updated.`);
           },
           error: (err: unknown): void => {
-            this.apiError = this.extractErrorMessage(err, 'Failed to update variant.');
+            this.apiError = apiErrorMessage(err, 'Failed to update variant.');
             this.cd.detectChanges();
           },
         });
@@ -737,7 +795,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Variant "${variant.sku}" deactivated.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to deactivate variant.');
+          this.apiError = apiErrorMessage(err, 'Failed to deactivate variant.');
           this.cd.detectChanges();
         },
       });
@@ -805,7 +863,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Brand "${created.name}" created.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to create brand.');
+          this.apiError = apiErrorMessage(err, 'Failed to create brand.');
           this.cd.detectChanges();
         },
       });
@@ -824,7 +882,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Brand "${updated.name}" updated.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to update brand.');
+          this.apiError = apiErrorMessage(err, 'Failed to update brand.');
           this.cd.detectChanges();
         },
       });
@@ -845,7 +903,7 @@ export class AdminDashboard implements OnInit {
         this.notifySuccess(`Brand "${brand.name}" deactivated.`);
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Cannot deactivate brand.');
+        this.apiError = apiErrorMessage(err, 'Cannot deactivate brand.');
         this.cd.detectChanges();
       },
     });
@@ -896,7 +954,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Category "${created.name}" created.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to create category.');
+          this.apiError = apiErrorMessage(err, 'Failed to create category.');
           this.cd.detectChanges();
         },
       });
@@ -913,7 +971,7 @@ export class AdminDashboard implements OnInit {
           this.notifySuccess(`Category "${updated.name}" updated.`);
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to update category.');
+          this.apiError = apiErrorMessage(err, 'Failed to update category.');
           this.cd.detectChanges();
         },
       });
@@ -932,7 +990,7 @@ export class AdminDashboard implements OnInit {
         this.notifySuccess(`Category "${cat.name}" deactivated.`);
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Cannot deactivate category.');
+        this.apiError = apiErrorMessage(err, 'Cannot deactivate category.');
         this.cd.detectChanges();
       },
     });
@@ -971,7 +1029,7 @@ export class AdminDashboard implements OnInit {
         this.notifySuccess(`Metal type "${created.name}" created.`);
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to create metal type.');
+        this.apiError = apiErrorMessage(err, 'Failed to create metal type.');
         this.cd.detectChanges();
       },
     });
@@ -993,7 +1051,7 @@ export class AdminDashboard implements OnInit {
         this.notifySuccess(`Metal purity "${created.name}" created.`);
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to create metal purity.');
+        this.apiError = apiErrorMessage(err, 'Failed to create metal purity.');
         this.cd.detectChanges();
       },
     });
@@ -1016,7 +1074,7 @@ export class AdminDashboard implements OnInit {
         );
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to create metal rate.');
+        this.apiError = apiErrorMessage(err, 'Failed to create metal rate.');
         this.cd.detectChanges();
       },
     });
@@ -1044,7 +1102,7 @@ export class AdminDashboard implements OnInit {
         },
         error: (err: unknown): void => {
           this.currentMetalRateResult = null;
-          this.apiError = this.extractErrorMessage(err, 'No applicable metal rate found.');
+          this.apiError = apiErrorMessage(err, 'No applicable metal rate found.');
           this.cd.detectChanges();
         },
       });
@@ -1093,7 +1151,7 @@ export class AdminDashboard implements OnInit {
         this.notifySuccess(`Jewellery detail configured for SKU ${created.sku}.`);
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to create jewellery detail.');
+        this.apiError = apiErrorMessage(err, 'Failed to create jewellery detail.');
         this.cd.detectChanges();
       },
     });
@@ -1128,7 +1186,7 @@ export class AdminDashboard implements OnInit {
         this.cd.detectChanges();
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to fetch jewellery items.');
+        this.apiError = apiErrorMessage(err, 'Failed to fetch jewellery items.');
         this.cd.detectChanges();
       },
     });
@@ -1150,7 +1208,7 @@ export class AdminDashboard implements OnInit {
       },
       error: (err: unknown): void => {
         this.barcodeLookupResult = null;
-        this.apiError = this.extractErrorMessage(
+        this.apiError = apiErrorMessage(
           err,
           `No jewellery item found with barcode "${code}".`,
         );
@@ -1190,7 +1248,7 @@ export class AdminDashboard implements OnInit {
           );
         },
         error: (err: unknown): void => {
-          this.apiError = this.extractErrorMessage(err, 'Failed to create jewellery item.');
+          this.apiError = apiErrorMessage(err, 'Failed to create jewellery item.');
           this.cd.detectChanges();
         },
       });
@@ -1200,13 +1258,12 @@ export class AdminDashboard implements OnInit {
    * Updates the inventory status of a jewellery item via PATCH /api/jewellery-items/{id}/status.
    *
    * @param item Target jewellery item.
-   * @param statusValue Numeric JewelleryItemStatus value.
+   * @param status The new status.
    */
   public updateJewelleryItemStatus(
     item: JewelleryItemResponse,
-    statusValue: number,
+    status: JewelleryItemStatus,
   ): void {
-    const status: JewelleryItemStatus = Number(statusValue) as JewelleryItemStatus;
     this.jewelleryService.updateJewelleryItemStatus(item.id, { status }).subscribe({
       next: (updated: JewelleryItemResponse): void => {
         this.jewelleryItems = this.jewelleryItems.map(
@@ -1216,25 +1273,10 @@ export class AdminDashboard implements OnInit {
         this.notifySuccess(`Item ${updated.barcode} status updated to ${updated.status}.`);
       },
       error: (err: unknown): void => {
-        this.apiError = this.extractErrorMessage(err, 'Failed to update item status.');
+        this.apiError = apiErrorMessage(err, 'Failed to update item status.');
         this.cd.detectChanges();
       },
     });
-  }
-
-  /**
-   * Maps a status name string back to its numeric JewelleryItemStatus enum value.
-   *
-   * @param statusName Status string returned by API.
-   * @returns Numeric JewelleryItemStatus enum value.
-   */
-  public getStatusEnumFromName(statusName: string): JewelleryItemStatus {
-    const match: { value: JewelleryItemStatus; label: string } | undefined =
-      this.jewelleryStatusOptions.find(
-        (opt: { value: JewelleryItemStatus; label: string }): boolean =>
-          opt.label === statusName,
-      );
-    return match ? match.value : JewelleryItemStatus.InStock;
   }
 
   // =========================================================================
@@ -1408,22 +1450,5 @@ export class AdminDashboard implements OnInit {
       this.apiSuccess = null;
       this.cd.detectChanges();
     }, 4000);
-  }
-
-  /**
-   * Extracts a readable error message from an HttpErrorResponse.
-   *
-   * @param err Unknown error object.
-   * @param fallback Fallback message.
-   * @returns Error text.
-   */
-  private extractErrorMessage(err: unknown, fallback: string): string {
-    if (err instanceof HttpErrorResponse) {
-      const body: ErrorMessage | undefined = err.error as ErrorMessage | undefined;
-      if (body && typeof body.message === 'string' && body.message.trim().length > 0) {
-        return body.message;
-      }
-    }
-    return fallback;
   }
 }

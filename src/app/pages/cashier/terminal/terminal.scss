@@ -1253,4 +1253,17 @@ $font-sans: var(--font-family-base);
   }
 }
 
+.store-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  select {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--color-border-medium);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-input);
+  }
+}
+
 @include portal.polish;

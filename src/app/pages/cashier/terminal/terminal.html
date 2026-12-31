@@ -4,7 +4,18 @@
   
   <div class="portal-main">
     <app-portal-header heading="Cashier Terminal" roleLabel="POS Cashier">
+      @if (isLive) {
+      <label class="store-choice">
+        Store
+        <select [ngModel]="storeId" (ngModelChange)="selectStore($event)">
+          @for (store of stores; track store.id) {
+          <option [ngValue]="store.id">{{ store.name }}</option>
+          }
+        </select>
+      </label>
+      } @else {
       Counter 01 · NK Fashions Kolkata Flagship (Park Street)
+      }
     </app-portal-header>
     
     <!-- Tab Selectors Bar -->
@@ -60,10 +71,9 @@
               <h4>Products</h4>
               <div class="category-pills">
                 <button type="button" class="pill-btn" [class.active]="selectedCategory === 'All'" (click)="selectedCategory = 'All'">All</button>
-                <button type="button" class="pill-btn" [class.active]="selectedCategory === 'Saree'" (click)="selectedCategory = 'Saree'">Sarees</button>
-                <button type="button" class="pill-btn" [class.active]="selectedCategory === 'Men'" (click)="selectedCategory = 'Men'">Men</button>
-                <button type="button" class="pill-btn" [class.active]="selectedCategory === 'Polos'" (click)="selectedCategory = 'Polos'">Polos</button>
-                <button type="button" class="pill-btn" [class.active]="selectedCategory === 'Jewellery'" (click)="selectedCategory = 'Jewellery'">Jewellery</button>
+                @for (category of categories; track category) {
+                <button type="button" class="pill-btn" [class.active]="selectedCategory === category" (click)="selectedCategory = category">{{ category }}</button>
+                }
               </div>
             </div>
             <p class="payment-problem" role="alert" *ngIf="catalogError">{{ catalogError }}</p>
@@ -110,6 +120,8 @@
                   <span class="qty-val">{{ item.quantity }}</span>
                   <button class="qty-btn" aria-label="Increase quantity" [disabled]="!!item.product.jewelleryItemId" (click)="updateQuantity(item.product.id, 1)">+</button>
                 </div>
+                <!-- The orders API has no discounts. -->
+                @if (!isLive) {
                 <label class="cart-line__discount">
                   Discount $
                   <input class="discount-input" type="number"
@@ -117,6 +129,7 @@
                          (ngModelChange)="applyItemDiscount(item.product.id, item.discount)"
                          placeholder="0" min="0" [max]="item.product.price * item.quantity" />
                 </label>
+                }
                 <strong class="cart-line__total">{{ (item.product.price * item.quantity) - item.discount | money }}</strong>
               </div>
             </li>
@@ -128,8 +141,14 @@
             <span>Customer</span>
             <select class="form-select" [(ngModel)]="selectedCustomer">
               <option value="Walk-in Customer">Walk-in Customer (General)</option>
+              @if (isLive) {
+              @for (customer of customers; track customer.id) {
+              <option [value]="customerLabel(customer)">{{ customerLabel(customer) }}</option>
+              }
+              } @else {
               <option value="Siddharth Roy (NK-CUST-102 - Gold Member)">Siddharth Roy (Gold Member · 450 pts)</option>
               <option value="Priyal Sen (NK-CUST-105 - Platinum Member)">Priyal Sen (Platinum Member · 890 pts)</option>
+              }
             </select>
           </label>
 
@@ -278,7 +297,11 @@
       </div>
 
       <!-- 4. Returns & Exchanges Tab -->
-      <div class="tab-content" *ngIf="activeTab === 'returns'">
+      <div class="tab-content" *ngIf="activeTab === 'returns' && isLive">
+        <h2>Returns & Refunds</h2>
+        <p class="section-desc">Refunds can't be recorded yet, because the server has no refunds and can't put returned items back in stock.</p>
+      </div>
+      <div class="tab-content" *ngIf="activeTab === 'returns' && !isLive">
         <div class="content-header">
           <div>
             <h2>Returns, Exchanges & Credit Vouchers</h2>
@@ -401,7 +424,7 @@
         <div class="content-header">
           <div>
             <h2>Multi-Store Inventory & SKU Availability</h2>
-            <p class="section-desc">Search item stock across Kolkata Flagship, Salt Lake Warehouse, and Mumbai Hub.</p>
+            <p class="section-desc">Search the stock of all stores.</p>
           </div>
           <div class="catalog-search-bar">
             <input type="text" [(ngModel)]="catalogSearchQuery" placeholder="Search by SKU or garment name..." />
@@ -415,9 +438,15 @@
               <th>Garment Name</th>
               <th>Category</th>
               <th>Retail Price</th>
+              @if (isLive) {
+              @for (store of stores; track store.id) {
+              <th>{{ store.name }}</th>
+              }
+              } @else {
               <th>This Store (Kolkata)</th>
               <th>Central Warehouse (Salt Lake)</th>
               <th>Mumbai Hub</th>
+              }
               <th>Action</th>
             </tr>
           </thead>
@@ -427,6 +456,11 @@
               <td><strong>{{ prod.name }}</strong></td>
               <td><span class="category-tag">{{ prod.category }}</span></td>
               <td>{{ prod.price | money }}</td>
+              @if (isLive) {
+              @for (store of stores; track store.id) {
+              <td>{{ prod.stockByStore ? (prod.stockByStore[store.id] ?? 0) + ' pcs' : 'Single piece' }}</td>
+              }
+              } @else {
               <td>
                 <strong [style.color]="prod.stock > 5 ? '#15803d' : '#b91c1c'">
                   {{ prod.stock }} pcs
@@ -434,6 +468,7 @@
               </td>
               <td>{{ prod.warehouseStock }} pcs</td>
               <td>{{ prod.mumbaiStock }} pcs</td>
+              }
               <td>
                 <button class="btn-primary-action" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" (click)="addProductToCart(prod); activeTab = 'terminal'">
                   + Add to Cart
@@ -533,7 +568,7 @@
       <div class="receipt-meta">
         <div><strong>Tax Invoice:</strong> {{ receiptToPrint?.invoice }}</div>
         <div><strong>Date:</strong> {{ receiptToPrint?.timestamp || '2026-08-28 17:45' }}</div>
-        <div><strong>Register:</strong> POS-01 (Cashier: Suhana Das)</div>
+        <div><strong>Register:</strong> POS-01 (Cashier: {{ cashierName }})</div>
         <div><strong>Customer:</strong> {{ receiptToPrint?.customerName }}</div>
       </div>
       

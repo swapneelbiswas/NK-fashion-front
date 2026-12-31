@@ -1,0 +1,93 @@
+<div class="bar">
+  <h2>Custom dresses</h2>
+  <button type="button" class="primary" (click)="start()">Request a dress</button>
+</div>
+<app-panel-status [panel]="this" />
+
+@if (form) {
+  <form class="form" (ngSubmit)="submit()">
+    <div class="bar">
+      <label>
+        What should we make?
+        <input name="outfit" maxlength="100" placeholder="Lehenga" [(ngModel)]="form.outfitType" />
+      </label>
+      <label>
+        Needed by
+        <input type="date" name="date" [min]="today" [(ngModel)]="form.requiredDateUtc" />
+      </label>
+      <label>
+        Fit
+        <select name="type" [(ngModel)]="form.measurementType">
+          <option value="StandardSize">Standard size</option>
+          <option value="CustomMeasurements">My measurements</option>
+        </select>
+      </label>
+      @if (form.measurementType === 'StandardSize') {
+        <label>
+          Size
+          <select name="size" [(ngModel)]="form.standardSize">
+            @for (size of sizes; track size) {
+              <option>{{ size }}</option>
+            }
+          </select>
+        </label>
+      } @else {
+        @for (m of form.measurements; track m.measurementName) {
+          <label>
+            {{ m.measurementName }} in cm
+            <input type="number" min="0" step="0.5" [name]="m.measurementName" [(ngModel)]="m.value" />
+          </label>
+        }
+      }
+    </div>
+    <div class="bar">
+      <label>
+        Describe it
+        <textarea name="description" rows="3" cols="40" maxlength="2000" [(ngModel)]="form.description"></textarea>
+      </label>
+      <label>
+        Pictures
+        <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="chooseFiles($event)" />
+      </label>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="saving">Send request</button>
+      <button type="button" (click)="form = null">Cancel</button>
+    </div>
+  </form>
+}
+
+@if (orders) {
+  <div class="table">
+    <table>
+      <thead>
+        <tr><th>Request</th><th>Sent</th><th>Status</th><th class="number">Price</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (order of orders; track order.id) {
+          <tr>
+            <td>{{ order.outfitType }} <small>{{ order.description }}</small></td>
+            <td>{{ order.createdAtUtc | date: 'd MMM y' }}</td>
+            <td><span class="tag">{{ order.status }}</span></td>
+            <td class="number">
+              {{ order.quotedPrice ? (order.quotedPrice | money) : null }}
+              @if (order.depositAmount) {
+                <small>Deposit {{ order.depositAmount | money }}</small>
+              }
+            </td>
+            <td>
+              @if (order.status === 'QuotationSent' || order.status === 'AwaitingCustomerApproval') {
+                <div class="actions">
+                  <button type="button" class="primary" [disabled]="saving" (click)="answer(order, true)">Accept</button>
+                  <button type="button" [disabled]="saving" (click)="answer(order, false)">Reject</button>
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">You have no requests yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

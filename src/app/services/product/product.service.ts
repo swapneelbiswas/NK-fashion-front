@@ -4,11 +4,14 @@ import { Observable } from 'rxjs';
 import {
   CreateProductRequest,
   CreateProductVariantRequest,
+  ErrorMessage,
   GetProductsQuery,
+  ProductImageResponse,
   ProductResponse,
   ProductVariantResponse,
   UpdateProductRequest,
   UpdateProductVariantRequest,
+  VariantBarcodeResponse,
 } from '@models/nk-fashion.model';
 
 /**
@@ -95,6 +98,86 @@ export class ProductService {
     return this.http.put<ProductResponse>(`${this.apiUrl}/${id}`, payload, {
       withCredentials: true,
     });
+  }
+
+  /**
+   * Deletes a product.
+   *
+   * @param id Product identifier.
+   * @returns Observable emitting the API's confirmation.
+   */
+  public deleteProduct(id: number): Observable<ErrorMessage> {
+    return this.http.delete<ErrorMessage>(`${this.apiUrl}/${id}`, { withCredentials: true });
+  }
+
+  /**
+   * Lists the photos of a product.
+   *
+   * @param productId Product identifier.
+   * @returns Observable emitting the photos in display order.
+   */
+  public getProductImages(productId: number): Observable<ProductImageResponse[]> {
+    return this.http.get<ProductImageResponse[]>(`${this.apiUrl}/${productId}/images`, {
+      withCredentials: true,
+    });
+  }
+
+  /**
+   * Uploads photos: up to 10 JPG, PNG or WebP files of 10 MB each.
+   *
+   * @param productId Product identifier.
+   * @param files The photos.
+   * @returns Observable emitting the saved photos.
+   */
+  public uploadProductImages(productId: number, files: File[]): Observable<ProductImageResponse[]> {
+    const form: FormData = new FormData();
+    files.forEach((file: File): void => form.append('files', file));
+    return this.http.post<ProductImageResponse[]>(`${this.apiUrl}/${productId}/images`, form, {
+      withCredentials: true,
+    });
+  }
+
+  /**
+   * Makes a photo the product's main photo.
+   *
+   * @param productId Product identifier.
+   * @param imageId Photo identifier.
+   * @returns Observable completing when it is saved.
+   */
+  public setPrimaryImage(productId: number, imageId: number): Observable<unknown> {
+    return this.http.put<unknown>(
+      `${this.apiUrl}/${productId}/images/${imageId}/primary`,
+      {},
+      { withCredentials: true },
+    );
+  }
+
+  /**
+   * Deletes a photo.
+   *
+   * @param productId Product identifier.
+   * @param imageId Photo identifier.
+   * @returns Observable completing when it is deleted.
+   */
+  public deleteProductImage(productId: number, imageId: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${this.apiUrl}/${productId}/images/${imageId}`, {
+      withCredentials: true,
+    });
+  }
+
+  /**
+   * Creates the barcode of a variant.
+   *
+   * @param productId Parent product identifier.
+   * @param id Variant identifier.
+   * @returns Observable emitting the barcode.
+   */
+  public createVariantBarcode(productId: number, id: number): Observable<VariantBarcodeResponse> {
+    return this.http.post<VariantBarcodeResponse>(
+      `${this.apiUrl}/${productId}/variants/${id}/barcode`,
+      {},
+      { withCredentials: true },
+    );
   }
 
   /**

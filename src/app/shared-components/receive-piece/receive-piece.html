@@ -1,0 +1,14 @@
+@if (message) {
+  <span role="status">{{ message }}</span>
+} @else {
+  <select aria-label="Store that receives the piece" [(ngModel)]="storeId">
+    <option [ngValue]="null">Store…</option>
+    @for (store of stores; track store.id) {
+      <option [ngValue]="store.id">{{ store.name }}</option>
+    }
+  </select>
+  <button type="button" [disabled]="saving || !storeId" (click)="receive()">Receive</button>
+}
+@if (error) {
+  <small role="alert">{{ error }}</small>
+}
